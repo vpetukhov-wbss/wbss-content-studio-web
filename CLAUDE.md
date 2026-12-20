@@ -2,9 +2,9 @@
 
 ## Repository facts
 
-Public MIT-licensed Angular frontend for Content Studio. This repository currently contains the Claude engineering setup and implementation specifications. There is no Angular application, package manifest, lockfile, installed UI library or running AI integration yet.
+Public MIT-licensed Angular frontend for Content Studio. The current working slice is a local video draft editor, project library and template gallery. The campaign AI and publishing flow remains planned.
 
-Selected UI: Angular, TypeScript, SCSS, Akveo Nebular Default light theme, Open Sans and Eva outline icons. Pin a mutually compatible Angular/Nebular/Node combination before using version-specific APIs. Start with a browser SPA, feature-oriented lazy routes and local signals/computed where the selected Angular version supports them; use RxJS for asynchronous streams and cancellation.
+Angular 21.2.28, CDK 21.0.6, Nebular 17, TypeScript 5.9.3, Node 24.24.0 and npm 11.21.3 are pinned. Keep the Default light theme, local Open Sans and Eva icons. Preserve the lazy routes, local signals and cancellation of asynchronous reads.
 
 The backend is developed separately. It owns identity/workspace authorization, AI/provider keys, model capability checks, budgets, immutable revisions, approval and publishing. This client consumes an explicit versioned HTTP contract; client guards and buttons are not authorization boundaries. See [architecture](docs/architecture.md), [API boundary](docs/api-boundary.md) and [UI flows](docs/ui.md).
 
@@ -12,10 +12,16 @@ The backend is developed separately. It owns identity/workspace authorization, A
 
 ```bash
 python3 scripts/check_claude_setup.py
+npm ci --ignore-scripts --no-audit --no-fund
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run e2e
 git diff --check
 ```
 
-No npm/build/test commands exist yet. The frontend bootstrap issue must pin the toolchain, add and execute real lint/typecheck/test/build commands, then update this file. Setup validation does not prove an application build or a live Claude call.
+Use `npm start` for the local SPA on port 4200. See the [README](README.md) for Chromium setup and the optional `STUDIO_LOCAL_E2E=1 npm run e2e` combined test, which writes to a disposable server. Keep default tests synthetic.
 
 ## Code and UI constraints
 

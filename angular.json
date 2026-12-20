@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "cli": { "analytics": false },
+  "projects": {
+    "studio": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "studio",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist/studio",
+            "browser": "src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "tsconfig.app.json",
+            "polyfills": ["zone.js"],
+            "styles": [
+              "node_modules/@nebular/theme/styles/prebuilt/default.css",
+              "src/styles.scss"
+            ],
+            "allowedCommonJsDependencies": ["eva-icons"]
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all",
+              "optimization": { "scripts": true, "styles": { "minify": true, "inlineCritical": false }, "fonts": false },
+              "budgets": [
+                { "type": "initial", "maximumError": "2mb" },
+                { "type": "anyComponentStyle", "maximumError": "20kb" }
+              ]
+            },
+            "development": { "optimization": false, "sourceMap": true }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": { "buildTarget": "studio:build:development" }
+        }
+      }
+    }
+  }
+}

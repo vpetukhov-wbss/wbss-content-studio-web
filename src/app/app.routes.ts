@@ -1,0 +1,20 @@
+import { Routes } from '@angular/router';
+import type { EditorComponent } from './features/editor/editor.component';
+
+export const routes: Routes = [
+  {
+    path: 'studio/:id',
+    loadComponent: () => import('./features/editor/editor.component').then((m) => m.EditorComponent),
+    canDeactivate: [(page: EditorComponent) => page.canLeave()],
+  },
+  {
+    path: 'projects',
+    loadComponent: () => import('./features/library/library.component').then((m) => m.LibraryComponent),
+  },
+  {
+    path: 'templates',
+    loadComponent: () => import('./features/library/library.component').then((m) => m.LibraryComponent),
+    data: { templates: true },
+  },
+  { path: '**', redirectTo: 'studio/start' },
+];

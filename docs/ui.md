@@ -1,6 +1,6 @@
 # UI implementation scope
 
-Akveo Nebular Default light theme with Open Sans and Eva icons is the UI baseline. Use a desktop workspace with responsive navigation and a mobile campaign editor. Screens are planned; no Angular views are implemented yet.
+Akveo Nebular Default light theme with Open Sans and Eva icons is the UI baseline. Use a desktop workspace with responsive navigation and a mobile campaign editor. The video editor, project library and template gallery are implemented. The table covers planned campaign features.
 
 | Screen | Main task |
 | --- | --- |
