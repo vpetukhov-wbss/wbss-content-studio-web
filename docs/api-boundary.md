@@ -12,8 +12,16 @@ The client only uses same-origin requests. The development proxy forwards `/heal
 | PUT `/api/v1/projects/{id}` | Send `{expectedVersion, draft}` with zero for creation. Returns a snapshot or 409 for conflicting changes. Retry with the same UUID and payload. |
 | GET `/api/v1/projects/{id}/versions/{version}/subtitles/{language}` | UTF-8 SRT from the saved copy |
 | POST `/api/v1/projects/{id}/versions/{version}/preview/{language}` | Silent MP4 preview or 429 when busy |
+| GET `/api/v1/session` | `provider`, `csrf`, active `workspaceId`, available `workspaces` and `canEdit`. Refresh at every identity transition. |
+| POST `/api/v1/session/local` | Submit a local `{code}` over the same origin. On success refresh the session. |
+| GET `/api/v1/session/oidc` | Redirect to organizational sign-in when enabled on the combined HTTPS origin |
+| POST `/api/v1/session/workspace` | Submit `{workspaceId}`. The server validates current membership. |
+| POST `/api/v1/session/logout` | End the current studio session |
+| GET `/api/v1/reviews` | Recent review IDs, scenario IDs, titles and creation times |
+| POST `/api/v1/reviews` | Send a single length-delimited `application/zip` of at most 8 MiB. Receive the saved review or 422 for incompatible input. |
+| GET `/api/v1/reviews/{id}` | Review with Bulgarian timings in milliseconds, English text and separate spoken and on-screen Bulgarian SRTs |
 
-Writes require `X-Studio-Request: 1`. Language is `bg` or `en`. A snapshot carries `id`, `version`, `savedAt` and `draft`. See [the input types and validator](../src/app/core/story.ts). Each draft has 1–8 bilingual scenes of 2–20 seconds and at most 90 seconds total. Send exactly one 1280×720 or 720×1280 RGBA frame per scene, in order, as a length-delimited `application/octet-stream` body. The browser draws these frames, so the resulting MP4 is a user preview with no approval or publication authority. The server provides the timing.
+Writes require `X-Studio-Request: 1` and the session token in `X-Studio-CSRF`. Keep the token in memory and leave the HttpOnly cookie to the browser. The service authorizes each operation. A 401 ends the session view. A 403 must never trigger automatic retries with a different identity. Language is `bg` or `en`. A snapshot carries `id`, `version`, `savedAt` and `draft`. See [the input types and validator](../src/app/core/story.ts). Each draft has 1–8 bilingual scenes of 2–20 seconds and at most 90 seconds total. Send exactly one 1280×720 or 720×1280 RGBA frame per scene, in order, as a length-delimited `application/octet-stream` body. The browser draws these frames, so the resulting MP4 is a user preview with no approval or publication authority. The server provides the timing.
 
 ## Future campaign contract
 

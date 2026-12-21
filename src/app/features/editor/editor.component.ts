@@ -1,3 +1,4 @@
+import { SessionService } from '../../core/session.service';
 import {
   Component,
   inject,
@@ -54,6 +55,7 @@ import { frames } from '../../shared/ui/frame';
   styleUrl: './editor.component.scss',
 })
 export class EditorComponent {
+  readonly session = inject(SessionService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);

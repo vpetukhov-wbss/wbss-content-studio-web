@@ -373,3 +373,42 @@ body.nb-theme-default a.new-project nb-icon {
 .nav-title {
   margin-top: 30px;
 }
+
+.account {
+  margin-top: auto;
+  margin-bottom: 12px;
+  padding: 16px 10px 0;
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.account select {
+  width: 100%;
+  padding: 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  font: inherit;
+}
+.account label,
+.account small {
+  color: var(--quiet);
+  font-size: 12px;
+}
+.account .leave {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--link);
+  font-weight: 700;
+  gap: 8px;
+  padding: 7px 0;
+}
+.account .leave nb-icon {
+  width: 18px;
+  height: 18px;
+}
+.account + .connection {
+  margin-top: 0;
+}

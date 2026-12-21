@@ -8,6 +8,10 @@ test('persists and reopens a bilingual project, then downloads MP4 and SRT', asy
   page.on('pageerror', (error) => errors.push(error.message));
   const title = 'Проверка ' + Date.now();
   await page.goto('/studio/start');
+  const code = process.env['STUDIO_TEST_CODE'];
+  if (!code) throw Error('A disposable local sign-in code is required.');
+  await page.getByLabel('Код за достъп').fill(code);
+  await page.getByRole('button', { name: 'Влез в студиото' }).click();
   await page.getByLabel('Име на проекта').fill(title);
   await page.getByRole('button', { name: 'Запази', exact: true }).click();
   await expect(page.getByText('Запазено · Версия 1')).toBeVisible();
@@ -45,5 +49,10 @@ test('persists and reopens a bilingual project, then downloads MP4 and SRT', asy
     }
     await modal.getByRole('button', { name: 'Затвори' }).click();
   }
+  await page.getByRole('link', { name: 'Моите проекти' }).click();
+  await expect(page.getByText(title, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Изход' }).click();
+  await expect(page.getByLabel('Код за достъп')).toBeVisible();
+  expect((await page.request.get('/api/v1/projects')).status()).toBe(401);
   expect(errors).toEqual([]);
 });

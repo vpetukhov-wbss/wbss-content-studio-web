@@ -1,3 +1,5 @@
+import { SessionService } from './session.service';
+import { SignInComponent } from './sign-in.component';
 import { Component, inject, signal, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
@@ -7,13 +9,29 @@ import { ProjectsService } from './projects.service';
 
 @Component({
   selector: 'studio-root',
-  imports: [RouterOutlet, RouterLink, NbLayoutModule, NbSidebarModule, NbMenuModule, NbIconModule],
+  imports: [
+    SignInComponent,
+    RouterOutlet,
+    RouterLink,
+    NbLayoutModule,
+    NbSidebarModule,
+    NbMenuModule,
+    NbIconModule,
+  ],
   templateUrl: './shell.component.html',
 })
 export class ShellComponent {
+  readonly session = inject(SessionService);
+  async switchTo(id: string | null) {
+    this.menu.set(false);
+    if (this.router.url !== '/projects' && !(await this.router.navigateByUrl('/projects'))) return;
+    if (id) await this.session.submit('workspace', { workspaceId: id });
+    else await this.session.submit('logout', {});
+  }
   readonly items = [
     { title: 'Редактор', icon: 'film-outline', link: '/studio/start', pathMatch: 'prefix' as const },
     { title: 'Моите проекти', icon: 'folder-outline', link: '/projects' },
+    { title: 'Записи от рънъра', icon: 'layers-outline', link: '/reviews' },
     { title: 'Шаблони', icon: 'grid-outline', link: '/templates' },
   ];
   readonly ready = signal<boolean | null>(null);
@@ -23,6 +41,7 @@ export class ShellComponent {
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
   ngOnInit() {
+    void this.session.refresh();
     timer(0, 30000)
       .pipe(
         switchMap(() => this.projects.ready().pipe(catchError(() => of(false)))),

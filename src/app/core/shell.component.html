@@ -1,38 +1,72 @@
-<nb-layout>
-  <nb-sidebar [class.open]="menu()" [class.editing]="editing()" aria-label="Главно меню">
-    <a class="brand" routerLink="/studio/start" (click)="menu.set(false)">
-      <svg viewBox="0 0 42 42" aria-hidden="true">
-        <defs>
-          <linearGradient id="logo" x2="1" y2="1">
-            <stop stop-color="#335bff" />
-            <stop offset="1" stop-color="#793fff" />
-          </linearGradient>
-        </defs>
-        <rect width="42" height="42" rx="12" fill="url(#logo)" />
-        <path d="M11 13v16l13-8z" fill="#adceff" />
-        <path d="M18 10v22l16-11z" fill="white" /></svg
-      ><span>WBSS<small>Content Studio</small></span>
-    </a>
-    <a class="new-project" routerLink="/studio/new" (click)="menu.set(false)"
-      ><nb-icon icon="plus-outline" />Нов проект</a
-    >
-    <div class="nav-title">Работна среда</div>
-    <nb-menu [items]="items" (click)="menu.set(false)"></nb-menu>
-    <div class="connection" role="status">
-      <i [class.ok]="ready()"></i
-      >{{ ready() === null ? 'Свързване…' : ready() ? 'Локален сървър' : 'Без връзка с API' }}
-    </div>
-  </nb-sidebar>
-  <nb-layout-column>
-    <div class="mobile-head">
-      <button aria-label="Навигация" [attr.aria-expanded]="menu()" (click)="menu.set(!menu())">
-        <nb-icon icon="menu-outline" />
-      </button>
-      WBSS Content Studio
-    </div>
-    @if (menu()) {
-      <button class="scrim" aria-label="Затвори менюто" (click)="menu.set(false)"></button>
-    }
-    <router-outlet />
-  </nb-layout-column>
-</nb-layout>
+@if (!session.unlocked()) {
+  <nb-layout
+    ><nb-layout-column><studio-sign-in /></nb-layout-column
+  ></nb-layout>
+} @else {
+  <nb-layout>
+    <nb-sidebar [class.open]="menu()" [class.editing]="editing()" aria-label="Главно меню">
+      <a class="brand" routerLink="/studio/start" (click)="menu.set(false)">
+        <svg viewBox="0 0 42 42" aria-hidden="true">
+          <defs>
+            <linearGradient id="logo" x2="1" y2="1">
+              <stop stop-color="#335bff" />
+              <stop offset="1" stop-color="#793fff" />
+            </linearGradient>
+          </defs>
+          <rect width="42" height="42" rx="12" fill="url(#logo)" />
+          <path d="M11 13v16l13-8z" fill="#adceff" />
+          <path d="M18 10v22l16-11z" fill="white" /></svg
+        ><span>WBSS<small>Content Studio</small></span>
+      </a>
+      <a class="new-project" routerLink="/studio/new" (click)="menu.set(false)"
+        ><nb-icon icon="plus-outline" />Нов проект</a
+      >
+      <div class="nav-title">Работна среда</div>
+      <nb-menu [items]="items" (click)="menu.set(false)"></nb-menu>
+      <div class="account">
+        @if (session.active(); as active) {
+          @if ((session.current()?.workspaces?.length ?? 0) > 1) {
+            <label for="workspace">Работно пространство</label>
+            <select
+              #workspace
+              id="workspace"
+              aria-label="Работно пространство"
+              [disabled]="session.busy()"
+              (change)="switchTo(workspace.value); workspace.value = active.id"
+            >
+              @for (w of session.current()!.workspaces; track w.id) {
+                <option [value]="w.id" [selected]="w.id === active.id">{{ w.name }}</option>
+              }
+            </select>
+          } @else {
+            <strong>{{ active.name }}</strong>
+          }
+          @if (!session.current()?.canEdit) {
+            <small>Само преглед</small>
+          }
+          <button class="leave" [disabled]="session.busy()" (click)="switchTo(null)">
+            <nb-icon icon="log-out-outline" />Изход
+          </button>
+        } @else {
+          <small>Преглед без запис</small>
+        }
+      </div>
+      <div class="connection" role="status">
+        <i [class.ok]="ready()"></i
+        >{{ ready() === null ? 'Свързване…' : ready() ? 'Локален сървър' : 'Без връзка с API' }}
+      </div>
+    </nb-sidebar>
+    <nb-layout-column>
+      <div class="mobile-head">
+        <button aria-label="Навигация" [attr.aria-expanded]="menu()" (click)="menu.set(!menu())">
+          <nb-icon icon="menu-outline" />
+        </button>
+        WBSS Content Studio
+      </div>
+      @if (menu()) {
+        <button class="scrim" aria-label="Затвори менюто" (click)="menu.set(false)"></button>
+      }
+      <router-outlet />
+    </nb-layout-column>
+  </nb-layout>
+}

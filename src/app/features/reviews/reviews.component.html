@@ -1,0 +1,157 @@
+<header class="projectbar">
+  <h1>Записи от рънъра</h1>
+  <input
+    #zip
+    hidden
+    type="file"
+    accept=".zip,application/zip"
+    aria-label="Архив на рънъра"
+    (change)="upload(zip)"
+  />
+  <button
+    nbButton
+    status="primary"
+    [disabled]="!session.current()?.canEdit || busy()"
+    (click)="zip.click()"
+  >
+    <nb-icon icon="upload-outline" />Импортирай ZIP
+  </button>
+</header>
+<main>
+  @if (message()) {
+    <div class="error" role="alert">{{ message() }}</div>
+  }
+  @if (busy()) {
+    <p role="status">Проверка на данните…</p>
+  }
+  @if (current(); as model) {
+    <div class="intro">
+      <div>
+        <small>{{ model.scenarioId }} · Преглед по времеви данни</small>
+        <h2>{{ model.title }}</h2>
+      </div>
+      @if (items().length > 1) {
+        <select
+          #history
+          aria-label="Запазени прегледи"
+          (change)="open(history.value)"
+          [disabled]="busy()"
+        >
+          @for (item of items(); track item.id) {
+            <option [selected]="item.id === selected()" [value]="item.id">
+              {{ item.scenarioId }} · {{ item.title }} · {{ item.createdAt.slice(0, 10) }}
+            </option>
+          }
+        </select>
+      }
+    </div>
+    <div class="review">
+      <section>
+        <div class="screen">
+          <strong>НАДПИС НА ЕКРАНА</strong>
+          <div>{{ visibleText()?.text || '—' }}</div>
+          <strong>ТЕКСТ ЗА ОЗВУЧАВАНЕ</strong>
+          <div class="voice">{{ active()?.text || 'Пауза' }}</div>
+        </div>
+        <div class="transport">
+          <button
+            class="play"
+            (click)="play()"
+            [attr.aria-label]="playing() ? 'Пауза' : 'Пусни времевата линия'"
+          >
+            <nb-icon [icon]="playing() ? 'pause-circle' : 'play-circle'" />
+          </button>
+          <span>{{ at(position()) }}</span>
+          <input
+            type="range"
+            #scrub
+            aria-label="Времева линия"
+            min="0"
+            [max]="model.durationMs"
+            step="1"
+            [value]="position()"
+            (input)="seek(scrub.valueAsNumber)"
+          />
+          <span>{{ at(model.durationMs) }}</span>
+        </div>
+        <div class="stats">
+          <span
+            ><b>{{ model.actionCount }}</b> стъпки</span
+          ><span
+            ><b>{{ model.narration.length }}</b> реплики</span
+          ><span
+            ><b>{{ model.captions.length }}</b> надписа</span
+          >
+        </div>
+        @for (row of late(); track row.id) {
+          <button class="delay" (click)="seek(row.startMs)">
+            <nb-icon icon="clock-outline" />Реплика {{ row.id }} започва с
+            {{ seconds(row.lateMs) }} по-късно от плана.
+          </button>
+        }
+        <p>
+          Прегледът използва данните за българския запис. Няма картина или звук. Разделянето на дългите
+          реплики е приблизително.
+        </p>
+        <div class="downloads">
+          <button nbButton outline status="primary" (click)="download('spoken')">
+            <nb-icon icon="download-outline" />Реплики · SRT
+          </button>
+          <button nbButton outline status="primary" (click)="download('screen')">
+            <nb-icon icon="download-outline" />Надписи · SRT
+          </button>
+        </div>
+      </section>
+      <section class="list">
+        <nav aria-label="Текст на записа">
+          <button
+            [attr.aria-pressed]="!english() && tab() === 'narration'"
+            (click)="tab.set('narration'); english.set(false)"
+          >
+            Реплики
+          </button>
+          <button
+            [attr.aria-pressed]="!english() && tab() === 'captions'"
+            (click)="tab.set('captions'); english.set(false)"
+          >
+            Надписи
+          </button>
+          <button [attr.aria-pressed]="english()" (click)="english.set(true); stop()">English</button>
+        </nav>
+        @if (english()) {
+          <p>Английският сценарий е без потвърден запис и времена.</p>
+          <ol lang="en">
+            @for (text of model.englishNarration; track $index) {
+              <li>{{ text }}</li>
+            }
+          </ol>
+        } @else {
+          <div class="take">
+            @for (cue of model[tab()]; track cue.id) {
+              <button class="cue" [attr.aria-pressed]="contains(cue)" (click)="seek(cue.startMs)">
+                <small
+                  ><b>{{ cue.id }}</b> {{ at(cue.startMs) }} – {{ at(cue.endMs) }}</small
+                >
+                <span>{{ cue.text }}</span>
+              </button>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  } @else if (!busy()) {
+    <section class="empty">
+      <nb-icon icon="film-outline" />
+      <h2>Преглед на запис</h2>
+      <p>
+        Импортирайте архив от рънъра, за да сравните репликите с надписите и да свалите двата файла със
+        субтитри.
+      </p>
+      <small>WBSS Runner Handoff v1 · ZIP до 8 MB</small>
+      <p>
+        Качвайте само проверени архиви без пароли. Студиото запазва текста и времевите данни. Кодът от
+        архива не се изпълнява.
+      </p>
+    </section>
+  }
+</main>

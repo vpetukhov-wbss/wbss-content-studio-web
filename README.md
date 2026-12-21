@@ -4,7 +4,7 @@ Open-source Angular and Akveo Nebular frontend for an AI-assisted content worksp
 
 ## Run the video editor
 
-The application opens a synthetic four-scene order tutorial at `/studio/start`. Edit Bulgarian and English copy, choose an illustration and palette, reorder scenes, adjust timings and preview landscape or portrait output. The interface is in Bulgarian. All templates, fonts and illustrations are local. AI calls, automatic translation, voice, publication and approval are outside this build.
+After sign-in the application opens a synthetic four-scene order tutorial at `/studio/start`. Edit Bulgarian and English copy, choose an illustration and palette, reorder scenes, adjust timings and preview landscape or portrait output. The interface is in Bulgarian. All templates, fonts and illustrations are local. AI calls, automatic translation, voice, publication and approval are outside this build.
 
 Use Node 24.24.0 and npm 11.21.3. Angular 21.2.28, CDK 21.0.6, Nebular 17 and TypeScript 5.9.3 are pinned. The CDK version keeps the table symbols imported by Nebular. Verify the production build and browser tests together before changing it.
 
@@ -13,7 +13,11 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm start
 ```
 
-Open [the editor](http://127.0.0.1:4200/studio/start). You can edit and play without an API. Saving, reopening and downloads require a compatible local API on port 5187. With the API running, use **Запази** and **Експорт**, choose the language, then **Свали MP4** or **Свали SRT**. See the [API boundary](docs/api-boundary.md).
+Open [the editor](http://127.0.0.1:4200/studio/start). If the API is offline, select **Преглед без запис** to edit and play the examples. When the local service is configured, paste the complete line from your installation's login.env into **Код за достъп** and select **Влез в студиото**. Keep the file private and outside the checkout. Saving, reopening and downloads require a compatible local API on port 5187. With the API running, use **Запази** and **Експорт**, choose the language, then **Свали MP4** or **Свали SRT**. See the [API boundary](docs/api-boundary.md).
+
+## Review runner timing
+
+Choose **Записи от рънъра** and **Импортирай ZIP**. Only upload a trusted, sanitized Runner Handoff v1 archive supported by the server, up to 8 MiB. The UI shows the Bulgarian transcript, timed screen captions and any reported placement delay. Select a cue or drag the playhead. English is an untimed script. Download the two Bulgarian SRTs separately. This view has no audio or captured frames and grants no approval.
 
 ## Checks
 
@@ -28,7 +32,7 @@ npx playwright install chromium
 npm run e2e
 ```
 
-The default Chromium suite serves the production build and uses synthetic HTTP responses. The optional `STUDIO_LOCAL_E2E=1 npm run e2e` test needs a disposable combined application at http://127.0.0.1:5187. It creates a project, verifies persistence across reloads, reopens it, saves a second revision and exercises all eight downloads.
+The default Chromium suite serves the production build and uses synthetic HTTP responses. The optional `STUDIO_LOCAL_E2E=1 npm run e2e` test needs a disposable combined application at http://127.0.0.1:5187. Supply its throwaway access code in STUDIO_TEST_CODE, outside the checkout. The test signs in, verifies persistence across reloads, reopens a project, saves a second revision, exercises all eight downloads and checks logout. Use a matching session-aware server and client together.
 
 ## Planned campaign flow
 

@@ -16,5 +16,9 @@ export const routes: Routes = [
     loadComponent: () => import('./features/library/library.component').then((m) => m.LibraryComponent),
     data: { templates: true },
   },
+  {
+    path: 'reviews',
+    loadComponent: () => import('./features/reviews/reviews.component').then((m) => m.ReviewsComponent),
+  },
   { path: '**', redirectTo: 'studio/start' },
 ];

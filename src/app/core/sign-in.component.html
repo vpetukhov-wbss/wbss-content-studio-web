@@ -1,0 +1,56 @@
+<main>
+  <section>
+    <div class="brand">
+      <div class="logo"><nb-icon icon="play-circle-outline" /></div>
+      WBSS Content Studio
+    </div>
+    @if (session.failed()) {
+      <h1>Няма връзка със студиото</h1>
+      <p>Проверете дали локалното приложение работи. Можете да разгледате шаблоните и без връзка.</p>
+      <button nbButton fullWidth status="primary" (click)="session.refresh()">Опитай отново</button>
+      <button
+        class="demo"
+        nbButton
+        fullWidth
+        outline
+        status="primary"
+        (click)="session.preview.set(true)"
+      >
+        Преглед без запис
+      </button>
+    } @else if (session.current(); as state) {
+      <h1>Вход в студиото</h1>
+      @if (state.provider === 'local') {
+        <p>
+          Отворете <strong>login.env</strong> в папката на приложението. Копирайте целия ред и го
+          поставете тук.
+        </p>
+        <form (submit)="enter($event, code)">
+          <label for="accessCode">Код за достъп</label>
+          <input
+            #code
+            id="accessCode"
+            nbInput
+            fullWidth
+            type="password"
+            maxlength="160"
+            autocomplete="current-password"
+            required
+            placeholder="Поставете кода"
+          />
+          <button nbButton fullWidth status="primary" [disabled]="session.busy()">
+            {{ session.busy() ? 'Влизане…' : 'Влез в студиото' }}<nb-icon icon="arrow-forward-outline" />
+          </button>
+        </form>
+      } @else {
+        <p>Използвайте служебния си профил, за да отворите работното пространство.</p>
+        <a nbButton fullWidth status="primary" href="/api/v1/session/oidc">Вход с организацията</a>
+      }
+      @if (session.notice()) {
+        <p class="warning" role="alert">{{ session.notice() }}</p>
+      }
+    } @else {
+      <p role="status">Свързване със студиото…</p>
+    }
+  </section>
+</main>

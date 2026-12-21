@@ -1,7 +1,8 @@
+import { sessionHeaders } from './app/core/session.service';
 import { importProvidersFrom, provideZoneChangeDetection } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideAnimations } from '@angular/platform-browser/animations';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { NbEvaIconsModule } from '@nebular/eva-icons';
 import { NbMenuModule, NbSidebarModule, NbThemeModule } from '@nebular/theme';
@@ -11,7 +12,7 @@ import { ShellComponent } from './app/core/shell.component';
 bootstrapApplication(ShellComponent, {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
-    provideHttpClient(),
+    provideHttpClient(withInterceptors([sessionHeaders])),
     provideRouter(routes),
     provideAnimations(),
     importProvidersFrom(
