@@ -34,12 +34,17 @@
         nbButton
         outline
         status="primary"
-        [disabled]="busy() || (!!stored() && !dirty())"
+        [disabled]="busy() || !session.current()?.canEdit || (!!stored() && !dirty())"
         (click)="save()"
       >
         <nb-icon icon="save-outline" />Запази
       </button>
-      <button nbButton status="primary" [disabled]="busy()" (click)="openExport()">
+      <button
+        nbButton
+        status="primary"
+        [disabled]="busy() || !session.current()?.canEdit"
+        (click)="openExport()"
+      >
         <nb-icon icon="download-outline" />Експорт
       </button>
     </div>

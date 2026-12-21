@@ -2,7 +2,7 @@
 
 ## Repository facts
 
-Public MIT-licensed Angular frontend for Content Studio. The current working slice is a local video draft editor, project library and template gallery. The campaign AI and publishing flow remains planned.
+Public MIT-licensed Angular frontend for Content Studio. The current working slice is a session-aware local video draft editor, project library, template gallery and read-only runner timeline. The campaign AI and publishing flow remains planned.
 
 Angular 21.2.28, CDK 21.0.6, Nebular 17, TypeScript 5.9.3, Node 24.24.0 and npm 11.21.3 are pinned. Keep the Default light theme, local Open Sans and Eva icons. Preserve the lazy routes, local signals and cancellation of asynchronous reads.
 
@@ -21,7 +21,7 @@ npm run e2e
 git diff --check
 ```
 
-Use `npm start` for the local SPA on port 4200. See the [README](README.md) for Chromium setup and the optional `STUDIO_LOCAL_E2E=1 npm run e2e` combined test, which writes to a disposable server. Keep default tests synthetic.
+Use `npm start` for the local SPA on port 4200. See the [README](README.md) for Chromium setup and the optional `STUDIO_LOCAL_E2E=1 npm run e2e` combined test, which requires STUDIO_TEST_CODE and writes to a disposable server. Keep default tests synthetic.
 
 ## Code and UI constraints
 

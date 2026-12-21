@@ -1,6 +1,18 @@
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
+  const id = '00000000-1111-2222-3333-444444444444';
+  await page.route('**/api/v1/session', (r) =>
+    r.fulfill({
+      json: {
+        workspaceId: id,
+        workspaces: [{ id, name: 'Sample' }],
+        csrf: 'fixture',
+        provider: 'local',
+        canEdit: true,
+      },
+    })
+  );
   await page.route('**/health/ready', (r) => r.fulfill({ json: { status: 'ready' } }));
 });
 test('default example renders localized cards, fonts, keyboard and icons', async ({ page }) => {
@@ -58,4 +70,94 @@ test('editing and conflict preserve the exact unsaved text', async ({ page }) =>
   await expect(page.locator('.tile')).toHaveCount(5);
   await page.getByRole('button', { name: 'Премести надясно' }).click();
   await expect(page.locator('.tile').nth(2)).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('sign-in accepts the full local line and does not expose it in navigation', async ({ page }) => {
+  const id = '00000000-1111-2222-3333-444444444444';
+  let active = false;
+  await page.route('**/api/v1/session', (r) =>
+    r.fulfill({
+      json: {
+        provider: 'local',
+        csrf: 'sample',
+        workspaceId: active ? id : null,
+        workspaces: active ? [{ id, name: 'Sample' }] : [],
+        canEdit: active,
+      },
+    })
+  );
+  await page.route('**/api/v1/session/local', async (r) => {
+    const req = r.request();
+    expect(req.headers()['x-studio-csrf']).toBe('sample');
+    expect(req.postDataJSON()).toEqual({ code: 'synthetic' });
+    active = true;
+    await r.fulfill({ status: 204 });
+  });
+  await page.goto('/studio/start');
+  const login = page.getByRole('button', { name: 'Влез в студиото' });
+  await expect(login).toBeVisible();
+  await expect(page.locator('body')).toHaveClass(/nb-theme-default/);
+  await page.getByLabel('Код за достъп').fill('Studio__LocalKey=synthetic');
+  await login.click();
+  await expect(page.getByLabel('Име на проекта')).toBeVisible();
+  expect(page.url()).not.toContain('synthetic');
+});
+
+test('reviewing a runner archive keeps English separate and the saved review after rejection', async ({
+  page,
+}) => {
+  let saved = false;
+  const entry = {
+    id: '11111111-2222-3333-4444-555555555555',
+    title: 'Пример',
+    scenarioId: 'TEST-01',
+    createdAt: '2026-01-01',
+  };
+  const data = {
+    ...entry,
+    timingLanguage: 'bg',
+    durationMs: 5000,
+    actionCount: 3,
+    cutMs: 200,
+    narration: [
+      { id: 'L1', text: 'Здравейте', startMs: 800, endMs: 2800, lateMs: 120, manualCaptionIds: ['C1'] },
+    ],
+    captions: [{ id: 'C1', text: 'Екран', startMs: 700, endMs: 2700 }],
+    englishNarration: ['Hello'],
+    spokenSrt: '1\n00:00:00,800 --> 00:00:02,800\nЗдравейте\n',
+    screenSrt: '1\n00:00:00,700 --> 00:00:02,700\nЕкран\n',
+  };
+  await page.route('**/api/v1/reviews', async (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ json: saved ? [entry] : [] });
+    expect(r.request().headers()['content-type']).toBe('application/zip');
+    expect(r.request().headers()['x-studio-csrf']).toBe('fixture');
+    if (saved) return r.fulfill({ status: 422 });
+    saved = true;
+    await r.fulfill({ json: { id: entry.id, data } });
+  });
+  await page.route('**/api/v1/reviews/' + entry.id, (r) => r.fulfill({ json: { id: entry.id, data } }));
+  await page.goto('/reviews');
+  await expect(page.getByText('Преглед на запис', { exact: true })).toBeVisible();
+  const upload = () =>
+    page
+      .getByLabel('Архив на рънъра')
+      .setInputFiles({
+        name: 'sample.zip',
+        mimeType: 'application/zip',
+        buffer: Buffer.from('fixture'),
+      });
+  await upload();
+  await expect(page.locator('.screen .voice')).toHaveText('Здравейте');
+  await page.getByRole('button', { name: /0,12 сек/ }).click();
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(page.locator('ol[lang=en]')).toHaveText('Hello');
+  await expect(page.getByText(/без потвърден запис/)).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Реплики · SRT' }).click();
+  expect((await download).suggestedFilename()).toBe('TEST-01.spoken.bg.srt');
+  await upload();
+  await expect(page.getByRole('alert')).toContainText('непълен');
+  await expect(page.locator('.intro h2')).toHaveText('Пример');
+  await page.reload();
+  await expect(page.locator('.intro h2')).toHaveText('Пример');
 });
