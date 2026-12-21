@@ -43,3 +43,5 @@ All paths below are under `/api/v1/order-demo`. The usual session, workspace and
 - GET `/runs` returns recent jobs. POST `/runs` requires a request UUID, the reviewed plan, mode, confirmation and exact maximum characters. Simulation allows zero. Reuse the UUID for a transport retry. On conflict reload status and plan.
 - POST `/runs/{id}/cancel` requests cancellation at a safe checkpoint. POST `/runs/{id}/approve` is bound to the reviewed output digest. Approval covers all four editions. It never publishes content.
 - GET `/runs/{id}/files/{edition}/{extension}` streams the authenticated preview. Use `?download=true` to request an attachment. This requires approval for staging. Authorized reviewers can already read preview bytes.
+
+An administrator can POST `/check` with the current plan digest to test the installed shop, staff session and authorized voice metadata. The response has safe shop and voice status codes. This action never submits an order or synthesizes speech. Show the confirmation only after success, and clear it when switching modes or reloading. The server independently checks prerequisites at execution time.
