@@ -56,3 +56,46 @@ test('persists and reopens a bilingual project, then downloads MP4 and SRT', asy
   expect((await page.request.get('/api/v1/projects')).status()).toBe(401);
   expect(errors).toEqual([]);
 });
+
+test('runs the complete offline order exercise and verifies four pairs of returned files', async ({
+  page,
+}) => {
+  test.setTimeout(520000);
+  const code = process.env['STUDIO_TEST_CODE'];
+  if (!code) throw Error('Missing local code.');
+  await page.goto('/produce');
+  await page.getByLabel('Код за достъп').fill(code);
+  await page.getByRole('button', { name: 'Влез в студиото' }).click();
+  await page.getByRole('button', { name: 'Тестов магазин', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Запиши и озвучи' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Симулация', exact: true }).click();
+  const response = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/order-demo/runs')
+  );
+  await page.getByRole('button', { name: 'Създай пробни видеа' }).click();
+  const receipt = await (await response).json();
+  expect(receipt.mode).toBe('demo');
+  const video = page.locator('video');
+  await expect(video).toHaveAttribute('src', new RegExp(receipt.id), { timeout: 480000 });
+  for (const lang of ['BG', 'EN']) {
+    for (const ratio of ['16:9', '9:16']) {
+      await page.getByRole('button', { name: lang + ' ' + ratio, exact: true }).click();
+      for (const kind of ['MP4', 'SRT']) {
+        const next = page.waitForEvent('download');
+        await page.getByRole('link', { name: 'Свали ' + kind }).click();
+        const file = await next;
+        expect(file.suggestedFilename()).toContain(lang.toLowerCase() + '-' + ratio.replace(':', 'x'));
+        const bytes = await readFile(await file.path());
+        if (kind === 'MP4') expect(bytes.toString('ascii', 4, 8)).toBe('ftyp');
+        else expect(bytes.toString()).toContain(lang === 'BG' ? 'клиента' : 'customer');
+      }
+    }
+  }
+  await page.reload();
+  await expect(video).toHaveAttribute('src', new RegExp(receipt.id));
+  await page.getByRole('button', { name: 'Изход' }).click();
+  await expect(page.getByLabel('Код за достъп')).toBeVisible();
+  expect(
+    (await page.request.get('/api/v1/order-demo/runs/' + receipt.id + '/files/bg-16x9/mp4')).status()
+  ).toBe(401);
+});

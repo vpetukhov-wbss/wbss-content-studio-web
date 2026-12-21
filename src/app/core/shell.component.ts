@@ -30,6 +30,7 @@ export class ShellComponent {
   }
   readonly items = [
     { title: 'Редактор', icon: 'film-outline', link: '/studio/start', pathMatch: 'prefix' as const },
+    { title: 'Създай видео', icon: 'video-outline', link: '/produce' },
     { title: 'Моите проекти', icon: 'folder-outline', link: '/projects' },
     { title: 'Записи от рънъра', icon: 'layers-outline', link: '/reviews' },
     { title: 'Шаблони', icon: 'grid-outline', link: '/templates' },

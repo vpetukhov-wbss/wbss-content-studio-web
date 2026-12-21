@@ -4,7 +4,7 @@ Open-source Angular and Akveo Nebular frontend for an AI-assisted content worksp
 
 ## Run the video editor
 
-After sign-in the application opens a synthetic four-scene order tutorial at `/studio/start`. Edit Bulgarian and English copy, choose an illustration and palette, reorder scenes, adjust timings and preview landscape or portrait output. The interface is in Bulgarian. All templates, fonts and illustrations are local. AI calls, automatic translation, voice, publication and approval are outside this build.
+After sign-in the application opens a synthetic four-scene order tutorial at `/studio/start`. Edit Bulgarian and English copy, choose an illustration and palette, reorder scenes, adjust timings and preview landscape or portrait output. The interface is in Bulgarian. All templates, fonts and illustrations are local. The manual editor only exports silent previews.
 
 Use Node 24.24.0 and npm 11.21.3. Angular 21.2.28, CDK 21.0.6, Nebular 17 and TypeScript 5.9.3 are pinned. The CDK version keeps the table symbols imported by Nebular. Verify the production build and browser tests together before changing it.
 
@@ -14,6 +14,10 @@ npm start
 ```
 
 Open [the editor](http://127.0.0.1:4200/studio/start). If the API is offline, select **Преглед без запис** to edit and play the examples. When the local service is configured, paste the complete line from your installation's login.env into **Код за достъп** and select **Влез в студиото**. Keep the file private and outside the checkout. Saving, reopening and downloads require a compatible local API on port 5187. With the API running, use **Запази** and **Експорт**, choose the language, then **Свали MP4** or **Свали SRT**. See the [API boundary](docs/api-boundary.md).
+
+## Create a narrated order walkthrough
+
+With a compatible server open `/produce` and choose **Симулация**. Review the text and select **Създай пробни видеа**. The server records an interactive fixture, adds local speech and creates four marked previews with captions. Sign in again to resume review. Use **Тестов магазин** only with an operator-provisioned isolated shop, permitted voices and an approved character limit. A real run requires explicit confirmation. Review all four language and orientation variants before approval. The browser never needs provider credentials.
 
 ## Review runner timing
 

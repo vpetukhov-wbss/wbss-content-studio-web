@@ -34,3 +34,12 @@ Use typed request/response contracts with stable error codes and actionable vali
 Only publish reviewed DTOs, synthetic fixtures and documentation. A future OpenAPI snapshot must exclude internal/admin-only operations, real hostnames, credentials and real customer examples. Do not commit a fabricated schema to imply an API is available.
 
 Contract changes must coordinate frontend and backend versions, compatibility windows and consumer tests. Changing UI code cannot grant agent permission to approve content or publish to a social account.
+
+## Narrated order walkthrough
+
+All paths below are under `/api/v1/order-demo`. The usual session, workspace and CSRF rules apply.
+
+- GET `/plan` returns the five bilingual scenes, revision digest, duration, model, character ceiling for this script and blocker codes. The client never receives storage state, provider keys or stage credentials.
+- GET `/runs` returns recent jobs. POST `/runs` requires a request UUID, the reviewed plan, mode, confirmation and exact maximum characters. Simulation allows zero. Reuse the UUID for a transport retry. On conflict reload status and plan.
+- POST `/runs/{id}/cancel` requests cancellation at a safe checkpoint. POST `/runs/{id}/approve` is bound to the reviewed output digest. Approval covers all four editions. It never publishes content.
+- GET `/runs/{id}/files/{edition}/{extension}` streams the authenticated preview. Use `?download=true` to request an attachment. This requires approval for staging. Authorized reviewers can already read preview bytes.

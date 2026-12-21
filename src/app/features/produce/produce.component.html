@@ -1,0 +1,191 @@
+<header class="projectbar">
+  <h1>Създай видео</h1>
+  <button nbButton outline status="primary" [disabled]="busy()" (click)="load()">
+    <nb-icon icon="refresh-outline" />Обнови
+  </button>
+</header>
+<main>
+  @if (message()) {
+    <p role="alert" class="notice">{{ message() }}</p>
+  }
+  @if (plan(); as p) {
+    <div class="intro">
+      <div>
+        <small>{{ p.productName || 'Studio' }} &nbsp; / &nbsp; {{ p.scenario }}</small>
+        <h2>Поръчка на място</h2>
+      </div>
+      <span class="badge"
+        >{{ p.duration }} сек. &nbsp; · &nbsp; BG + EN &nbsp; · &nbsp; 16:9 и 9:16</span
+      >
+    </div>
+    <div class="columns">
+      <section>
+        <div class="section-head">
+          <h3>Сценарий</h3>
+          <nav aria-label="Език на сценария">
+            <button (click)="language.set('bg')" [attr.aria-pressed]="language() === 'bg'">
+              Български
+            </button>
+            <button (click)="language.set('en')" [attr.aria-pressed]="language() === 'en'">
+              English
+            </button>
+          </nav>
+        </div>
+        <ol>
+          @for (scene of p.scenes; track $index) {
+            <li>
+              <div class="number">0{{ $index + 1 }}</div>
+              <div [lang]="language()">
+                <b>{{ scene[language()].title }}</b>
+                <p>{{ scene[language()].line }}</p>
+              </div>
+            </li>
+          }
+        </ol>
+      </section>
+      <aside>
+        <section>
+          <h3>Източник и глас</h3>
+          <nav class="tabs" aria-label="Режим на запис">
+            <button [attr.aria-pressed]="mode() === 'demo'" (click)="change('demo')">Симулация</button>
+            <button [attr.aria-pressed]="mode() === 'stage'" (click)="change('stage')">
+              Тестов магазин
+            </button>
+          </nav>
+          @if (mode() === 'demo') {
+            <p>
+              Примерен магазин и синтетичен глас от eSpeak NG. Не се изпращат заявки до CakeShop или
+              ElevenLabs.
+            </p>
+            <div class="scope"><span>4 видеа и 4 SRT файла</span><strong>Без разход</strong></div>
+          } @else {
+            <p>
+              Една поръчка в изолиран тестов магазин. След заснемане тя се отменя. Озвучаване с
+              ElevenLabs за BG и EN.
+            </p>
+            <div class="scope">
+              <span>До {{ p.characters }} знака</span><strong>До 10 заявки</strong>
+            </div>
+            <p class="fine">
+              {{ p.model }} · Точната цена зависи от плана. Вече записаните реплики се използват
+              повторно.
+            </p>
+            @if (p.blockers.length) {
+              <div class="notice" role="status">
+                <b>Липсващи настройки</b>
+                @for (key of p.blockers; track key) {
+                  <div>{{ labels[key] || key }}</div>
+                }
+              </div>
+            } @else {
+              <label
+                ><input
+                  type="checkbox"
+                  #cost
+                  [checked]="approvedCost()"
+                  (change)="approvedCost.set(cost.checked)"
+                />Разрешавам тестовата поръчка и разхода за до {{ p.characters }} знака в
+                ElevenLabs.</label
+              >
+            }
+          }
+          <button
+            class="launch"
+            nbButton
+            fullWidth
+            status="primary"
+            [disabled]="!canStart()"
+            (click)="start()"
+          >
+            <nb-icon icon="play-circle-outline" />{{
+              pending() ? 'В ход е запис' : mode() === 'demo' ? 'Създай пробни видеа' : 'Запиши и озвучи'
+            }}
+          </button>
+        </section>
+        @if (current(); as r) {
+          <section class="results">
+            <div class="section-head">
+              <h3>Резултати</h3>
+              <span class="badge">{{ r.mode === 'demo' ? 'Симулация' : 'Тестов магазин' }}</span>
+            </div>
+            @if (history().length > 1) {
+              <select #past aria-label="Предишни записи" (change)="select(past.value)">
+                @for (row of history(); track row.id) {
+                  <option [value]="row.id" [selected]="row.id === selected()">
+                    {{ row.createdAt.slice(0, 16).replace('T', ' ') }} UTC · {{ labels[row.state] }}
+                  </option>
+                }
+              </select>
+            }
+            @if (r.active) {
+              <div role="status">
+                <p>{{ r.cancelRequested ? 'Заявено спиране след текущата стъпка' : labels[r.state] }}</p>
+                <div class="steps">
+                  @for (step of stages; track step) {
+                    <i [class.done]="$index <= stages.indexOf(r.state)"></i>
+                  }
+                </div>
+              </div>
+              <button
+                nbButton
+                outline
+                status="primary"
+                [disabled]="busy() || r.cancelRequested || !session.current()?.canEdit"
+                (click)="update('cancel')"
+              >
+                Спри
+              </button>
+            } @else if (r.digest) {
+              <video
+                [src]="file('mp4', false)"
+                controls
+                preload="metadata"
+                playsinline
+                aria-label="Преглед на видеото"
+                (ended)="watched()"
+              ></video>
+              <nav class="editions" aria-label="Версия на видеото">
+                @for (item of editions; track item) {
+                  <button (click)="edition.set(item)" [attr.aria-pressed]="edition() === item">
+                    {{ item.toUpperCase().replace('-', ' ').replace('X', ':')
+                    }}{{ seen().includes(item) ? ' ✓' : '' }}
+                  </button>
+                }
+              </nav>
+              @if (r.mode === 'stage' && !r.approvedAt) {
+                <p>
+                  Прегледай четирите версии до края преди одобрение. Видени {{ seen().length }} от 4.
+                </p>
+                <button
+                  nbButton
+                  status="primary"
+                  [disabled]="busy() || seen().length !== 4 || !session.current()?.canEdit"
+                  (click)="update('approve')"
+                >
+                  Одобри четирите версии
+                </button>
+              } @else {
+                <div class="links">
+                  <a nbButton status="primary" [href]="file('mp4')" download>Свали MP4</a>
+                  <a nbButton outline status="primary" [href]="file('srt')" download>Свали SRT</a>
+                </div>
+              }
+            } @else {
+              <p class="notice" role="alert">
+                {{ labels[r.error || r.state] || 'Видеото не беше създадено. Проверете настройките.' }}
+              </p>
+            }
+            @if (r.mode === 'stage') {
+              <p class="fine">
+                Изпратени за озвучаване до {{ r.charactersSent }} знака · {{ r.reused }} повторно
+                използвани реплики
+              </p>
+            }
+          </section>
+        }
+      </aside>
+    </div>
+  } @else if (!message()) {
+    <p role="status">Зареждане на сценария…</p>
+  }
+</main>
