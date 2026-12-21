@@ -47,8 +47,14 @@
         <section>
           <h3>Източник и глас</h3>
           <nav class="tabs" aria-label="Режим на запис">
-            <button [attr.aria-pressed]="mode() === 'demo'" (click)="change('demo')">Симулация</button>
-            <button [attr.aria-pressed]="mode() === 'stage'" (click)="change('stage')">
+            <button [disabled]="busy()" [attr.aria-pressed]="mode() === 'demo'" (click)="change('demo')">
+              Симулация
+            </button>
+            <button
+              [disabled]="busy()"
+              [attr.aria-pressed]="mode() === 'stage'"
+              (click)="change('stage')"
+            >
               Тестов магазин
             </button>
           </nav>
@@ -64,12 +70,36 @@
               ElevenLabs за BG и EN.
             </p>
             <div class="scope">
-              <span>До {{ p.characters }} знака</span><strong>До 10 заявки</strong>
+              <span>До {{ p.characters }} знака</span><strong>До 10 реплики</strong>
             </div>
             <p class="fine">
               {{ p.model }} · Точната цена зависи от плана. Вече записаните реплики се използват
               повторно.
             </p>
+            @if (!p.blockers.includes('admin')) {
+              <section class="check" aria-label="Връзки">
+                @if (p.checkHost) {
+                  <b>{{ p.checkHost }} · продукт №{{ p.checkProduct }}</b>
+                }
+                <p>Проверява магазина и достъпа до гласовете без поръчка и без озвучаване.</p>
+                <button
+                  nbButton
+                  outline
+                  fullWidth
+                  status="primary"
+                  [disabled]="busy() || !!pending()"
+                  (click)="check()"
+                >
+                  {{ checking() ? 'Проверявам…' : 'Провери връзките' }}
+                </button>
+                @if (connection(); as report) {
+                  <div role="status" class="report" [class.ready]="report.ready">
+                    <div><b>Магазин</b> {{ labels[report.shop] || 'Неуспешна проверка' }}</div>
+                    <div><b>ElevenLabs</b> {{ labels[report.voice] || 'Неуспешна проверка' }}</div>
+                  </div>
+                }
+              </section>
+            }
             @if (p.blockers.length) {
               <div class="notice" role="status">
                 <b>Липсващи настройки</b>
@@ -77,7 +107,7 @@
                   <div>{{ labels[key] || key }}</div>
                 }
               </div>
-            } @else {
+            } @else if (connection()?.ready) {
               <label
                 ><input
                   type="checkbox"

@@ -8,7 +8,15 @@ import { uuid } from '../../core/story';
 type Mode = 'demo' | 'stage';
 type Locale = 'bg' | 'en';
 type Copy = { title: string; line: string };
+interface Connection {
+  plan: string;
+  ready: boolean;
+  shop: string;
+  voice: string;
+}
 interface Plan {
+  checkProduct?: number;
+  checkHost?: string;
   scenario: string;
   productName?: string;
   revision: number;
@@ -38,7 +46,23 @@ const stages = ['queued', 'capturing', 'speaking', 'rendering', 'verifying'];
 const messages: Record<string, string> = {
   admin: 'Нужен е администратор на основното пространство.',
   stage: 'Задайте изолиран тестов магазин и продукт.',
-  session: 'Добавете тестова сесия на служител.',
+  session: 'Влезте с тестов профил на продавач чрез Connect.',
+  stage_ok: 'Потвърдени са тестовият магазин и профилът на продавача.',
+  stage_public: 'Магазинът е достъпен. Настройте сесията чрез Connect.',
+  stage_marker: 'Продуктът е достъпен. Магазинът не потвърждава изолация. Записът е блокиран.',
+  stage_api_marker: 'API на магазина не потвърждава изолация. Записът е блокиран.',
+  stage_unreachable: 'Страницата не се зарежда. Проверете тестовия адрес и продукта.',
+  stage_origin: 'Адресът на тестовия магазин е невалиден.',
+  stage_api: 'API на магазина не е достъпно.',
+  stage_product: 'Липсва продукт с бутон за добавяне в количката.',
+  stage_session: 'Сесията липсва или изтича. Влезте отново чрез Connect.',
+  stage_role: 'Нужен е тестов продавач с права за преглед, създаване и отмяна на поръчки.',
+  voice_ok: 'Гласовете са достъпни. Синтезът и кредитите още не са проверени.',
+  voice_unset: 'Нужни са ключ и разрешени гласове за двата езика.',
+  voice_denied: 'Проверете ключа и разрешението за четене на гласове в ElevenLabs.',
+  voice_missing: 'Гласът не е достъпен. Проверете идентификаторите в My Voices.',
+  voice_rate: 'Достигнат е лимитът за заявки. Опитайте отново след малко.',
+  voice_unavailable: 'Неуспешна връзка с ElevenLabs. Проверете настройките и опитайте отново.',
   key: 'Добавете ключ за ElevenLabs на сървъра.',
   voices: 'Задайте разрешени гласове за двата езика.',
   budget: 'Задайте достатъчен лимит за знаците.',
@@ -86,6 +110,8 @@ export class ProduceComponent {
   private readonly upToDate = signal(false);
   readonly message = signal('');
   readonly approvedCost = signal(false);
+  readonly connection = signal<Connection | null>(null);
+  readonly checking = signal(false);
   readonly seen = signal<string[]>([]);
   readonly editions = ['bg-16x9', 'bg-9x16', 'en-16x9', 'en-9x16'];
   readonly stages = stages;
@@ -96,7 +122,8 @@ export class ProduceComponent {
       this.upToDate() &&
       !this.busy() &&
       !this.pending() &&
-      (this.mode() === 'demo' || (this.plan()?.blockers.length === 0 && this.approvedCost()))
+      (this.mode() === 'demo' ||
+        (this.plan()?.blockers.length === 0 && this.connection()?.ready && this.approvedCost()))
   );
   private timer = 0;
   private attempt = '';
@@ -107,6 +134,7 @@ export class ProduceComponent {
     void this.load();
   }
   async load() {
+    this.connection.set(null);
     this.upToDate.set(false);
     this.approvedCost.set(false);
     this.readNumber++;
@@ -129,6 +157,8 @@ export class ProduceComponent {
     this.seen.set([]);
   }
   change(mode: Mode) {
+    if (this.busy()) return;
+    this.connection.set(null);
     this.mode.set(mode);
     this.approvedCost.set(false);
     this.message.set('');
@@ -155,6 +185,33 @@ export class ProduceComponent {
       this.message.set('Няма актуален статус. Обновете списъка, преди да пуснете нов запис.');
     }
   }
+  async check() {
+    const plan = this.plan();
+    if (!plan || this.busy() || this.mode() !== 'stage' || this.pending()) return;
+    this.busy.set(true);
+    this.checking.set(true);
+    this.approvedCost.set(false);
+    this.connection.set(null);
+    this.message.set('');
+    try {
+      const result = await firstValueFrom(
+        this.http.post<Connection>(base + '/check', { plan: plan.plan }).pipe(timeout(57000))
+      );
+      if (
+        result?.plan !== plan.plan ||
+        typeof result.ready !== 'boolean' ||
+        !result.shop ||
+        !result.voice
+      )
+        throw Error();
+      this.connection.set(result);
+    } catch {
+      this.message.set('Проверката не завърши. Обновете плана и опитайте отново.');
+    } finally {
+      this.busy.set(false);
+      this.checking.set(false);
+    }
+  }
   async start() {
     const p = this.plan();
     if (!p || !this.canStart()) return;
@@ -176,6 +233,7 @@ export class ProduceComponent {
       );
       if (!uuid.test(result?.id)) throw Error();
       this.select(result.id);
+      this.connection.set(null);
       this.attempt = '';
       this.approvedCost.set(false);
     } catch {

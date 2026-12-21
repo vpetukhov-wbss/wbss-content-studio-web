@@ -249,3 +249,29 @@ select {
     font-size: 11px;
   }
 }
+
+section.check {
+  background: #f6f8fe;
+  padding: 14px;
+  margin: 14px 0;
+  border: 0;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.check p {
+  margin: 6px 0 12px;
+}
+.report {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  line-height: 1.45;
+  color: #82400c;
+}
+.report.ready {
+  color: #03654c;
+}
+.report b {
+  display: block;
+}

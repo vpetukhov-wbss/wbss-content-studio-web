@@ -175,11 +175,24 @@ test('production requires configured services and a separate explicit confirmati
     })),
   };
   let missing = true;
+  let isolated = false;
   let writes = 0;
   const results: { id: string; mode: string; state: string; active: boolean }[] = [];
   await page.route('**/api/v1/order-demo/plan', (r) =>
     r.fulfill({ json: { ...plan, blockers: missing ? ['stage', 'key'] : [] } })
   );
+  await page.route('**/api/v1/order-demo/check', (r) => {
+    expect(r.request().postDataJSON()).toEqual({ plan: plan.plan });
+    expect(r.request().headers()['x-studio-csrf']).toBe('fixture');
+    return r.fulfill({
+      json: {
+        plan: plan.plan,
+        ready: isolated,
+        shop: isolated ? 'stage_ok' : 'stage_marker',
+        voice: 'voice_ok',
+      },
+    });
+  });
   await page.route('**/api/v1/order-demo/runs', (r) => {
     if (r.request().method() === 'GET') return r.fulfill({ json: results });
     const req = r.request().postDataJSON();
@@ -202,6 +215,14 @@ test('production requires configured services and a separate explicit confirmati
   missing = false;
   await page.getByRole('button', { name: 'Обнови' }).click();
   const confirmation = page.getByRole('checkbox');
+  await expect(confirmation).toBeHidden();
+  const check = page.getByRole('button', { name: 'Провери връзките' });
+  await check.click();
+  await expect(page.getByText(/Магазинът не потвърждава/)).toBeVisible();
+  await expect(launch).toBeDisabled();
+  await expect(confirmation).toBeHidden();
+  isolated = true;
+  await check.click();
   await expect(confirmation).toBeVisible();
   await expect(launch).toBeDisabled();
   expect(writes).toBe(0);
