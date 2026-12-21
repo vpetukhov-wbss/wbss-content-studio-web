@@ -1,0 +1,61 @@
+<header class="projectbar">
+  <h1>{{ samples ? 'Шаблони' : 'Моите проекти' }}</h1>
+  <a nbButton status="primary" routerLink="/studio/new"><nb-icon icon="plus-outline" />Нов проект</a>
+</header>
+<main>
+  @if (samples) {
+    <p>Изберете двуезичен сценарий и го редактирайте като нов проект.</p>
+  } @else if (tiles().length) {
+    <input
+      nbInput
+      #q
+      type="search"
+      aria-label="Търсене по име"
+      placeholder="Търсене по име"
+      (input)="search.set(q.value)"
+    />
+  }
+  @if (loading()) {
+    <p role="status">Зареждане на проекти…</p>
+  } @else if (failed()) {
+    <div class="blank" role="alert">
+      <h2>Няма връзка с проектите</h2>
+      <p>Проверете дали локалният сървър е стартиран.</p>
+      <button nbButton outline status="primary" (click)="reload()">Опитай отново</button>
+    </div>
+  } @else if (!tiles().length) {
+    <div class="blank">
+      <nb-icon icon="folder-outline" />
+      <h2>Тук ще се появят вашите видеопроекти</h2>
+      <p>Започнете с готов сценарий или създайте нов проект.</p>
+      <a nbButton outline status="primary" routerLink="/templates">Разгледай шаблоните</a>
+    </div>
+  } @else {
+    <div class="gallery">
+      @for (tile of visible(); track tile.key) {
+        <a class="card project-tile" [routerLink]="['/studio', tile.key]">
+          <div class="cover">
+            <studio-frame
+              [scene]="tile.draft.scenes[0]"
+              lang="bg"
+              [layout]="tile.draft.layout"
+              [theme]="tile.draft.theme"
+              [index]="0"
+              [count]="tile.draft.scenes.length"
+            />
+          </div>
+          <h2>{{ tile.draft.title }}</h2>
+          <p>
+            {{ stamp(duration(tile.draft)) }} · {{ tile.draft.layout === '16x9' ? '16:9' : '9:16' }} · BG
+            / EN
+          </p>
+          @if (tile.savedAt) {
+            <small>Версия {{ tile.version }} · {{ tile.savedAt | date: 'dd.MM.yyyy, HH:mm' }}</small>
+          }
+        </a>
+      } @empty {
+        <p>Няма проекти с това име.</p>
+      }
+    </div>
+  }
+</main>

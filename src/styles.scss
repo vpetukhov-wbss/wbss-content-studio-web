@@ -1,0 +1,375 @@
+@import '@fontsource/open-sans/latin-400.css';
+@import '@fontsource/open-sans/latin-500.css';
+@import '@fontsource/open-sans/latin-600.css';
+@import '@fontsource/open-sans/latin-700.css';
+@import '@fontsource/open-sans/latin-800.css';
+@import '@fontsource/open-sans/cyrillic-400.css';
+@import '@fontsource/open-sans/cyrillic-500.css';
+@import '@fontsource/open-sans/cyrillic-600.css';
+@import '@fontsource/open-sans/cyrillic-700.css';
+@import '@fontsource/open-sans/cyrillic-800.css';
+:root {
+  --accent: #3366ff;
+  --ink: #172444;
+  --link: #274bdb;
+  --quiet: #5e6c85;
+  --line: #e1e6f0;
+  --pale: #edf3ff;
+  --back: #f4f6fb;
+  --rail: 215px;
+}
+*,
+*::after,
+*::before {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+body.nb-theme-default {
+  font:
+    14px/1.5 'Open Sans',
+    sans-serif;
+  color: var(--ink);
+  background: var(--back);
+}
+body.nb-theme-default h1,
+body.nb-theme-default h2,
+body.nb-theme-default p {
+  font-family: inherit;
+  color: inherit;
+}
+body.nb-theme-default h2 {
+  font-size: 16px;
+  line-height: 1.4;
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+body.nb-theme-default p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--quiet);
+}
+button,
+input,
+textarea {
+  font: inherit;
+}
+button {
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+body a {
+  color: var(--link);
+}
+body.nb-theme-default :is(button, input, a, textarea):focus-visible {
+  outline: 3px solid #4774ff;
+  outline-offset: 3px;
+}
+body.nb-theme-default nb-layout .layout {
+  background: var(--back);
+  color: var(--ink);
+  font-family: 'Open Sans', sans-serif;
+}
+body.nb-theme-default nb-layout .layout .layout-container .content .columns nb-layout-column {
+  padding: 0;
+  min-width: 0;
+}
+body.nb-theme-default nb-layout .layout .layout-container .content {
+  min-width: 0;
+  flex: 1;
+}
+body.nb-theme-default nb-sidebar,
+body.nb-theme-default nb-sidebar .main-container {
+  width: var(--rail);
+  background: white;
+  box-shadow: none;
+  border-right: 1px solid var(--line);
+}
+body.nb-theme-default nb-sidebar .main-container {
+  position: fixed;
+  inset: 0 auto 0 0;
+  height: 100dvh;
+}
+body.nb-theme-default nb-sidebar .scrollable {
+  padding: 26px 15px 20px;
+  display: flex;
+  flex-direction: column;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding-left: 9px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+.brand svg {
+  height: 40px;
+  width: 40px;
+}
+.brand small {
+  display: block;
+  color: #586681;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  margin-top: 3px;
+}
+.nav-title {
+  font-size: 10px;
+  letter-spacing: 1.35px;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #66758f;
+  margin: 45px 11px 15px;
+}
+body.nb-theme-default nb-sidebar nb-menu {
+  margin: 0;
+}
+body.nb-theme-default nb-menu .menu-item {
+  border: none;
+  margin-bottom: 5px;
+}
+body.nb-theme-default nb-menu .menu-item a {
+  color: #53617c;
+  padding: 13px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+body.nb-theme-default nb-menu .menu-item a .menu-icon {
+  color: inherit;
+  width: 21px;
+  height: 21px;
+  margin-right: 12px;
+}
+body.nb-theme-default nb-menu .menu-item a.active,
+body.nb-theme-default nb-sidebar.editing nb-menu .menu-item:first-child a {
+  color: var(--link);
+  background: var(--pale);
+  font-weight: 700;
+}
+body.nb-theme-default nb-menu .menu-item a:hover {
+  color: var(--link);
+  background: #f2f6ff;
+}
+.connection {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding: 20px 10px 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--quiet);
+  font-size: 12px;
+  font-weight: 600;
+}
+.connection i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c08320;
+  box-shadow: 0 0 0 4px #fff3da;
+}
+.connection .ok {
+  background: #189c75;
+  box-shadow: 0 0 0 4px #e4f9ef;
+}
+.mobile-head,
+.scrim {
+  display: none;
+}
+.projectbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: white;
+  padding: 19px clamp(20px, 2.6vw, 42px);
+  border-bottom: 1px solid var(--line);
+  min-height: 88px;
+}
+body.nb-theme-default [nbButton].appearance-filled,
+body.nb-theme-default [nbButton].appearance-outline {
+  border-radius: 9px;
+  text-transform: none;
+  font-weight: 700;
+  font-family: inherit;
+  letter-spacing: 0;
+  font-size: 14px;
+  min-height: 40px;
+}
+body.nb-theme-default [nbButton].appearance-outline.status-primary {
+  color: var(--link);
+  background: #fff;
+  border-color: #cdd8f6;
+}
+body.nb-theme-default [nbButton].appearance-filled.status-primary {
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+body.nb-theme-default [nbButton].appearance-filled.status-primary:hover {
+  background: #214ed9;
+}
+body.nb-theme-default .card {
+  display: block;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 6px #20345a05;
+  border-radius: 16px;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+body.nb-theme-default .inspector nb-tabset .tabset {
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+body.nb-theme-default .inspector nb-tabset .tab .tab-link {
+  text-transform: none;
+  color: #596780;
+  font: 600 14px/1.45 'Open Sans';
+  padding: 13px 5px;
+}
+body.nb-theme-default .inspector nb-tabset .tab.active .tab-link {
+  color: var(--link);
+  font-weight: 700;
+}
+body.nb-theme-default .inspector nb-tabset nb-tab {
+  padding: 20px 22px 24px;
+}
+body.nb-theme-default .inspector [nbInput] {
+  font: 500 14px/1.55 'Open Sans';
+  background: white;
+  border-color: #d6deed;
+  border-radius: 8px;
+  color: var(--ink);
+  max-width: 100%;
+  padding: 11px 12px;
+}
+body.nb-theme-default .inspector [nbInput]:focus {
+  border-color: var(--accent);
+}
+@media (max-width: 1150px) {
+  :root {
+    --rail: 186px;
+  }
+  body.nb-theme-default nb-sidebar .scrollable {
+    padding: 24px 9px;
+  }
+  body.nb-theme-default nb-menu .menu-item a {
+    font-size: 13px;
+  }
+}
+@media (max-width: 1020px) {
+  body.nb-theme-default nb-sidebar {
+    display: none;
+    position: fixed;
+    z-index: 55;
+    inset: 0 auto 0 0;
+  }
+  body.nb-theme-default nb-sidebar.open {
+    display: block;
+  }
+  .mobile-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: white;
+    padding: 11px 18px;
+    border-bottom: 1px solid var(--line);
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .mobile-head button {
+    display: flex;
+    width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+  }
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #17244466;
+    z-index: 45;
+  }
+}
+@media (max-width: 630px) {
+  .projectbar {
+    flex-wrap: wrap;
+    gap: 11px;
+    padding: 14px 17px;
+  }
+  body.nb-theme-default [nbButton].appearance-filled,
+  body.nb-theme-default [nbButton].appearance-outline {
+    font-size: 13px;
+    padding: 8px 14px;
+  }
+}
+body.nb-theme-default nb-layout .layout .layout-container nb-sidebar,
+body.nb-theme-default nb-layout .layout .layout-container nb-sidebar .main-container {
+  width: var(--rail);
+  min-width: var(--rail);
+  max-width: var(--rail);
+  top: 0;
+  left: 0;
+  height: 100dvh;
+}
+body.nb-theme-default nb-layout .layout .layout-container nb-sidebar .scrollable {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+body.nb-theme-default a.brand,
+body.nb-theme-default a.brand:hover {
+  color: var(--ink);
+  font: 800 19px/1.2 'Open Sans';
+  text-decoration: none;
+}
+body.nb-theme-default a.brand small {
+  color: #53617c;
+}
+body.nb-theme-default a.project-tile,
+body.nb-theme-default a.project-tile:hover {
+  color: var(--ink);
+  text-decoration: none;
+}
+body.nb-theme-default a.new-project {
+  margin: 29px 4px 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  border-radius: 9px;
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid #d5def4;
+  text-decoration: none;
+}
+body.nb-theme-default a.new-project:hover {
+  background: #edf3ff;
+}
+body.nb-theme-default a.new-project nb-icon {
+  width: 18px;
+  height: 18px;
+}
+.nav-title {
+  margin-top: 30px;
+}

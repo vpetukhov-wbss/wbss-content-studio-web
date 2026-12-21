@@ -2,9 +2,35 @@
 
 Open-source Angular and Akveo Nebular frontend for an AI-assisted content workspace. Turn an idea and selected product sources into channel drafts, follow the agents' work, edit the result and approve an exact revision for export.
 
-**Status:** repository-specific Claude Code setup and implementation specifications. The Angular application and runtime integrations are not implemented yet. There is no runnable demo or live AI connection in this repository.
+## Run the video editor
 
-## Product flow
+The application opens a synthetic four-scene order tutorial at `/studio/start`. Edit Bulgarian and English copy, choose an illustration and palette, reorder scenes, adjust timings and preview landscape or portrait output. The interface is in Bulgarian. All templates, fonts and illustrations are local. AI calls, automatic translation, voice, publication and approval are outside this build.
+
+Use Node 24.24.0 and npm 11.21.3. Angular 21.2.28, CDK 21.0.6, Nebular 17 and TypeScript 5.9.3 are pinned. The CDK version keeps the table symbols imported by Nebular. Verify the production build and browser tests together before changing it.
+
+```bash
+npm ci --ignore-scripts --no-audit --no-fund
+npm start
+```
+
+Open [the editor](http://127.0.0.1:4200/studio/start). You can edit and play without an API. Saving, reopening and downloads require a compatible local API on port 5187. With the API running, use **Запази** and **Експорт**, choose the language, then **Свали MP4** or **Свали SRT**. See the [API boundary](docs/api-boundary.md).
+
+## Checks
+
+```bash
+npm ci --ignore-scripts --no-audit --no-fund
+npm run lint
+npm run typecheck
+npm test
+npm run build
+# Install Chromium once if it is missing, or provide PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH.
+npx playwright install chromium
+npm run e2e
+```
+
+The default Chromium suite serves the production build and uses synthetic HTTP responses. The optional `STUDIO_LOCAL_E2E=1 npm run e2e` test needs a disposable combined application at http://127.0.0.1:5187. It creates a project, verifies persistence across reloads, reopens it, saves a second revision and exercises all eight downloads.
+
+## Planned campaign flow
 
 1. **AI Studio:** enter the idea, select product, sources, language, channels and model configuration.
 2. **Agent progress:** follow Planner → Writer → Reviewer, inspect partial outputs and cancel work.
@@ -40,8 +66,8 @@ In Claude Code, inspect `/memory`, then use `/content-studio-feature`, `/angular
 
 Track implementation in [frontend bootstrap](https://github.com/vpetukhov-wbss/wbss-content-studio-web/issues/1), [AI Studio and agent progress](https://github.com/vpetukhov-wbss/wbss-content-studio-web/issues/2), and [campaign editing and approval](https://github.com/vpetukhov-wbss/wbss-content-studio-web/issues/3).
 
-The first implementation task pins compatible Angular, Nebular and Node versions, configures the theme/font/icon pack and proves an actual production build. Application commands will be documented after they have been run.
+The production SPA is emitted to `dist/studio/browser`. Preserve the Angular third-party notices and the Open Sans license when packaging.
 
 ## License
 
-[MIT](LICENSE). Imported Claude engineering material retains its upstream attribution in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Nebular, Open Sans and Eva retain their respective licenses when dependencies/assets are added.
+[MIT](LICENSE). Imported Claude engineering material retains its upstream attribution in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Nebular, Open Sans and Eva retain their respective licenses in the application.

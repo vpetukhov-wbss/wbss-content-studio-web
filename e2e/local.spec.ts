@@ -1,0 +1,49 @@
+import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+// Opt-in writes to a local disposable development server only.
+test('persists and reopens a bilingual project, then downloads MP4 and SRT', async ({ page }) => {
+  test.setTimeout(150000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const title = 'Проверка ' + Date.now();
+  await page.goto('/studio/start');
+  await page.getByLabel('Име на проекта').fill(title);
+  await page.getByRole('button', { name: 'Запази', exact: true }).click();
+  await expect(page.getByText('Запазено · Версия 1')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Име на проекта')).toHaveValue(title);
+  await page.getByRole('link', { name: 'Моите проекти' }).click();
+  await page.getByText(title, { exact: true }).click();
+  await expect(page.locator('#heading')).toHaveValue('Изберете продукт');
+  for (const ratio of ['16:9', '9:16']) {
+    if (ratio === '9:16') {
+      await page.getByRole('button', { name: ratio }).click();
+      await page.getByRole('button', { name: 'Запази', exact: true }).click();
+      await expect(page.getByText('Запазено · Версия 2')).toBeVisible();
+    }
+    await page.getByRole('button', { name: 'Експорт' }).click();
+    const modal = page.getByRole('dialog');
+    for (const lang of ['Български', 'English']) {
+      await modal.getByRole('button', { name: lang }).click();
+      for (const kind of ['MP4', 'SRT']) {
+        const next = page.waitForEvent('download', { timeout: 35000 });
+        await modal.getByRole('button', { name: 'Свали ' + kind }).click();
+        const download = await next;
+        const path =
+          'test-results/' +
+          (lang === 'English' ? 'en' : 'bg') +
+          '-' +
+          ratio.replace(':', 'x') +
+          '.' +
+          kind.toLowerCase();
+        await download.saveAs(path);
+        const bytes = await readFile(path);
+        if (kind === 'MP4') expect(bytes.toString('ascii', 4, 8)).toBe('ftyp');
+        else expect(bytes.toString()).toContain(lang === 'English' ? 'Browse' : 'Разгледайте');
+      }
+    }
+    await modal.getByRole('button', { name: 'Затвори' }).click();
+  }
+  expect(errors).toEqual([]);
+});

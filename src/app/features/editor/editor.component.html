@@ -1,0 +1,318 @@
+@if (loading()) {
+  <p class="notice" role="status">Зареждане на проекта…</p>
+} @else if (loadError()) {
+  <p class="notice" role="alert">{{ loadError() }} <a routerLink="/projects">Моите проекти</a></p>
+} @else {
+  <header class="projectbar">
+    <div class="title-group">
+      <label class="project-title"
+        ><input
+          #name
+          aria-label="Име на проекта"
+          maxlength="80"
+          [value]="draft().title"
+          [disabled]="busy()"
+          (input)="update({ title: name.value })"
+          placeholder="Име на проекта" />
+        <nb-icon icon="edit-2-outline"
+      /></label>
+      <div class="save-state" role="status">
+        {{
+          busy()
+            ? 'Обработка…'
+            : dirty()
+              ? 'Има незапазени промени'
+              : stored()
+                ? 'Запазено · Версия ' + stored()?.version
+                : 'Нова чернова'
+        }}
+      </div>
+    </div>
+    <div class="actions">
+      <button
+        class="save"
+        nbButton
+        outline
+        status="primary"
+        [disabled]="busy() || (!!stored() && !dirty())"
+        (click)="save()"
+      >
+        <nb-icon icon="save-outline" />Запази
+      </button>
+      <button nbButton status="primary" [disabled]="busy()" (click)="openExport()">
+        <nb-icon icon="download-outline" />Експорт
+      </button>
+    </div>
+  </header>
+  @if (message()) {
+    <div class="notice" role="alert">
+      {{ message() }}
+      @if (conflict()) {
+        <button nbButton size="small" status="primary" (click)="save(true)" [disabled]="busy()">
+          Запази копие
+        </button>
+      }
+    </div>
+  }
+  <main class="workspace">
+    <div class="stage">
+      <section class="preview card">
+        <div class="bar">
+          <h2><nb-icon icon="monitor-outline" />Преглед</h2>
+          <div class="actions">
+            <div class="switch" aria-label="Съотношение" role="group">
+              <button
+                type="button"
+                [attr.aria-pressed]="draft().layout === '16x9'"
+                (click)="update({ layout: '16x9' })"
+                [disabled]="busy()"
+              >
+                <i></i>16:9
+              </button>
+              <button
+                type="button"
+                [attr.aria-pressed]="draft().layout === '9x16'"
+                (click)="update({ layout: '9x16' })"
+                [disabled]="busy()"
+              >
+                <i class="phone"></i>9:16
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="screen" [class.vertical]="draft().layout === '9x16'">
+          <studio-frame
+            [scene]="scene()"
+            [lang]="lang()"
+            [layout]="draft().layout"
+            [theme]="draft().theme"
+            [index]="selected()"
+            [count]="draft().scenes.length"
+          />
+        </div>
+        <div class="player">
+          <button
+            class="play"
+            (click)="play()"
+            [attr.aria-label]="playing() ? 'Пауза' : 'Пусни видеото'"
+          >
+            <nb-icon [icon]="playing() ? 'pause-circle' : 'play-circle'" />
+          </button>
+          <output>{{ stamp(cursor()) }}</output>
+          <input
+            aria-label="Позиция във видеото"
+            type="range"
+            min="0"
+            [max]="length()"
+            step="0.05"
+            #scrub
+            [value]="cursor()"
+            (input)="pause(); seek(scrub.valueAsNumber)"
+            [style.--progress]="(cursor() / length()) * 100 + '%'"
+          />
+          <span>{{ stamp(length()) }}</span>
+        </div>
+      </section>
+      <section class="timeline card">
+        <div class="bar">
+          <h2>
+            Сцени <span class="count">{{ draft().scenes.length }}</span>
+          </h2>
+          <button class="text-btn" (click)="add()" [disabled]="busy() || draft().scenes.length >= 8">
+            <nb-icon icon="plus-outline" />Добави сцена
+          </button>
+        </div>
+        <div class="strip">
+          @for (item of draft().scenes; track $index; let i = $index) {
+            <button
+              type="button"
+              class="tile"
+              [attr.aria-pressed]="selected() === i"
+              (click)="choose(i)"
+              [attr.aria-label]="'Сцена ' + (i + 1) + ' · ' + item[lang()].heading"
+            >
+              <span class="thumb">
+                <studio-frame
+                  [scene]="item"
+                  [lang]="lang()"
+                  [layout]="draft().layout"
+                  [theme]="draft().theme"
+                  [index]="i"
+                  [count]="draft().scenes.length"
+                />
+                <small>{{ item.seconds }} с</small>
+              </span>
+              <span class="tile-name"
+                ><b>{{ i + 1 }}.</b> {{ item[lang()].heading || 'Нова сцена' }}</span
+              >
+            </button>
+          }
+        </div>
+        <div class="bar tools">
+          <div class="tool-group">
+            <button
+              aria-label="Премести наляво"
+              title="Премести наляво"
+              (click)="move(-1)"
+              [disabled]="busy() || selected() === 0"
+            >
+              <nb-icon icon="arrow-back-outline" />
+            </button>
+            <button
+              aria-label="Премести надясно"
+              title="Премести надясно"
+              (click)="move(1)"
+              [disabled]="busy() || selected() === draft().scenes.length - 1"
+            >
+              <nb-icon icon="arrow-forward-outline" />
+            </button>
+            <button
+              aria-label="Дублирай сцената"
+              title="Дублирай сцената"
+              (click)="add(true)"
+              [disabled]="busy() || draft().scenes.length >= 8"
+            >
+              <nb-icon icon="copy-outline" />
+            </button>
+            <button
+              aria-label="Изтрий сцената"
+              title="Изтрий сцената"
+              (click)="remove()"
+              [disabled]="busy() || draft().scenes.length === 1"
+            >
+              <nb-icon icon="trash-2-outline" />
+            </button>
+          </div>
+          <span>{{ length() }} / 90 секунди</span>
+        </div>
+      </section>
+    </div>
+    <nb-card class="inspector card">
+      <div class="bar">
+        <h2><nb-icon icon="options-2-outline" />Настройки</h2>
+        <span class="chip">Сцена {{ selected() + 1 }}</span>
+      </div>
+      <nb-tabset fullWidth>
+        <nb-tab tabTitle="Съдържание">
+          <fieldset [disabled]="busy()">
+            <div class="field-title">Език на видеото</div>
+            <div class="switch languages" role="group" aria-label="Език на видеото">
+              <button type="button" [attr.aria-pressed]="lang() === 'bg'" (click)="lang.set('bg')">
+                Български</button
+              ><button type="button" [attr.aria-pressed]="lang() === 'en'" (click)="lang.set('en')">
+                English
+              </button>
+            </div>
+            <label for="heading"
+              >Заглавие <span>{{ copy().heading.length }} / 48</span></label
+            >
+            <input
+              nbInput
+              fullWidth
+              id="heading"
+              #heading
+              maxlength="48"
+              [value]="copy().heading"
+              (input)="setCopy({ heading: heading.value })"
+              placeholder="Заглавие на сцената"
+            />
+            <label for="body"
+              >Текст и субтитри <span>{{ copy().text.length }} / 82</span></label
+            >
+            <textarea
+              nbInput
+              fullWidth
+              id="body"
+              rows="3"
+              #body
+              maxlength="82"
+              [value]="copy().text"
+              (input)="setCopy({ text: body.value })"
+              placeholder="Кратък текст на избрания език"
+            ></textarea>
+            <label for="timing">Продължителност</label>
+            <div class="duration">
+              <input
+                id="timing"
+                #timing
+                type="range"
+                min="2"
+                max="20"
+                [value]="scene().seconds"
+                (input)="changeScene({ seconds: timing.valueAsNumber })"
+                [style.--progress]="((scene().seconds - 2) / 18) * 100 + '%'"
+              /><output>{{ scene().seconds }} сек.</output>
+            </div>
+            <div class="field-title spaced">Илюстрация</div>
+            <div class="motifs">
+              @for (icon of icons; track icon.type) {
+                <button
+                  [attr.aria-label]="icon.title"
+                  [title]="icon.title"
+                  [attr.aria-pressed]="scene().motif === icon.type"
+                  (click)="changeScene({ motif: icon.type })"
+                >
+                  <nb-icon [icon]="icon.icon" />
+                </button>
+              }
+            </div>
+          </fieldset>
+        </nb-tab>
+        <nb-tab tabTitle="Дизайн">
+          <fieldset [disabled]="busy()">
+            <div class="field-title">Палитра за всички сцени</div>
+            @for (p of palettes; track p.code) {
+              <button
+                class="palette"
+                [attr.aria-pressed]="draft().theme === p.code"
+                (click)="update({ theme: p.code })"
+              >
+                <i [class]="p.code"></i>{{ p.name }}
+                @if (draft().theme === p.code) {
+                  <nb-icon icon="checkmark-circle-2-outline" />
+                }
+              </button>
+            }
+            <p>Палитрата и форматът се прилагат към двете езикови версии.</p>
+          </fieldset>
+        </nb-tab>
+      </nb-tabset>
+    </nb-card>
+  </main>
+}
+<dialog #panel aria-labelledby="modalHeading" (cancel)="busy() && $event.preventDefault()">
+  <div class="bar">
+    <h2 id="modalHeading">Експорт на чернова</h2>
+    <button aria-label="Затвори" [disabled]="busy()" (click)="panel.close()">
+      <nb-icon icon="close-outline" />
+    </button>
+  </div>
+  @if (!stored() || dirty()) {
+    <p>{{ error() || 'Запазете проекта, за да изтеглите видеото и субтитрите към тази версия.' }}</p>
+    <button nbButton status="primary" (click)="panel.close(); save()" [disabled]="!!error() || busy()">
+      Запази проекта
+    </button>
+  } @else {
+    <p>
+      {{ draft().title }} · {{ stamp(length()) }} ·
+      {{ draft().layout === '16x9' ? '1280 × 720' : '720 × 1280' }}
+    </p>
+    <div class="switch languages">
+      <button [disabled]="busy()" [attr.aria-pressed]="lang() === 'bg'" (click)="lang.set('bg')">
+        Български</button
+      ><button [disabled]="busy()" [attr.aria-pressed]="lang() === 'en'" (click)="lang.set('en')">
+        English
+      </button>
+    </div>
+    <p>Видеото съдържа графика и текст без звук. Субтитрите са в отделен файл.</p>
+    <div class="actions">
+      <button nbButton status="primary" (click)="download('mp4')" [disabled]="busy()">
+        <nb-icon icon="film-outline" />Свали MP4
+      </button>
+      <button nbButton outline status="primary" (click)="download('srt')" [disabled]="busy()">
+        Свали SRT
+      </button>
+    </div>
+    <div role="status" class="export-status">{{ exporting() }}</div>
+  }
+</dialog>

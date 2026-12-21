@@ -1,6 +1,21 @@
 # API and trust boundary
 
-No API schema or running server contract is implemented yet. This document states requirements, not existing routes.
+## Local video drafts v1
+
+The client only uses same-origin requests. The development proxy forwards `/health` and `/api` to loopback port 5187. The API must enforce scope. A host running the local editor is intended for a single trusted user. Do not expose it on a shared network.
+
+| Method and path | Result |
+| --- | --- |
+| GET `/health/ready` | `{"status":"ready"}` or 503 |
+| GET `/api/v1/projects` | Up to 100 most recent snapshots, one per project |
+| GET `/api/v1/projects/{id}` | Current snapshot or 404 |
+| PUT `/api/v1/projects/{id}` | Send `{expectedVersion, draft}` with zero for creation. Returns a snapshot or 409 for conflicting changes. Retry with the same UUID and payload. |
+| GET `/api/v1/projects/{id}/versions/{version}/subtitles/{language}` | UTF-8 SRT from the saved copy |
+| POST `/api/v1/projects/{id}/versions/{version}/preview/{language}` | Silent MP4 preview or 429 when busy |
+
+Writes require `X-Studio-Request: 1`. Language is `bg` or `en`. A snapshot carries `id`, `version`, `savedAt` and `draft`. See [the input types and validator](../src/app/core/story.ts). Each draft has 1–8 bilingual scenes of 2–20 seconds and at most 90 seconds total. Send exactly one 1280×720 or 720×1280 RGBA frame per scene, in order, as a length-delimited `application/octet-stream` body. The browser draws these frames, so the resulting MP4 is a user preview with no approval or publication authority. The server provides the timing.
+
+## Future campaign contract
 
 The browser submits an idea, product/source identifiers, selected channels, model/profile configuration and an expected revision. The server authorizes the workspace, resolves allowed immutable inputs, validates the model capabilities and budgets, persists the run and returns a durable identifier. Progress and results must survive navigation or reconnection; UI cancellation is an explicit server operation.
 

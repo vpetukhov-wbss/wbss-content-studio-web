@@ -12,6 +12,7 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 errors = []
+GENERATED = {'.git', 'node_modules', 'dist', '.angular', 'coverage', 'test-results', 'playwright-report'}
 
 
 def fail(path, message):
@@ -60,7 +61,7 @@ for required in ['CLAUDE.md', 'AGENTS.md', '.claude/setup.json', 'docs/claude-se
         errors.append(f'Missing required setup file: {required}')
 
 for path in ROOT.rglob('*.md'):
-    if '.git' in path.parts:
+    if GENERATED.intersection(path.relative_to(ROOT).parts):
         continue
     text = path.read_text(encoding='utf-8')
     if not text.endswith('\n'):
@@ -78,7 +79,7 @@ for path in ROOT.rglob('*.md'):
                 fail(path, f'missing repository-root reference {reference}')
 
 for path in ROOT.rglob('*.json'):
-    if '.git' in path.parts:
+    if GENERATED.intersection(path.relative_to(ROOT).parts):
         continue
     try:
         json.loads(path.read_text(encoding='utf-8'))

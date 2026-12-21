@@ -7,8 +7,8 @@ This is the public frontend repository. The selected .NET API and background AI 
 - Angular, TypeScript and SCSS, with compatible Angular/Nebular/Node versions pinned during bootstrap.
 - Akveo Nebular Default light theme, Open Sans and Eva outline icons.
 - Browser SPA with lazy feature routes. Prefer local signals/computed for synchronous state and RxJS for asynchronous streams where supported by the selected versions.
-- Planned application paths: `src/app/core/`, `src/app/features/`, `src/app/shared/ui/`, `src/environments/`, `e2e/`. They do not exist yet.
-- Feature boundaries: AI Studio, products/context, sources/assets, content board, campaign editor, agent settings, run history, approval/export and later calendar.
+- Current application paths include `src/app/core/`, `src/app/features/`, `src/app/shared/ui/`, `src/environments/`, `e2e/`.
+- Planned campaign features include AI Studio, products/context, sources/assets, content board, campaign editor, agent settings, run history, approval/export and later calendar.
 - No SSR, module federation or global state framework initially. Record an ADR before adding them for a measured requirement.
 
 ## Nebular integration
@@ -19,4 +19,4 @@ Keep primary button fill at `#3366ff`; use primary-600 (`#274bdb`) for normal-si
 
 ## Dependency and delivery boundary
 
-The frontend depends only on a reviewed public API contract and synthetic fixtures; it must build and test without a checkout of private server source or live provider credentials. Coordinate breaking contracts through a versioned schema and consumer tests once the API exists. The initial authentication and local-development connection are implementation decisions; do not invent endpoints or claim integration before verification.
+The frontend depends only on a reviewed public API contract and synthetic fixtures; it must build and test without a checkout of private server source or live provider credentials. Coordinate changes through [the v1 contract](api-boundary.md) and consumer tests. The local editor uses a same-origin API. For future services, do not invent endpoints or claim integration before verification.
