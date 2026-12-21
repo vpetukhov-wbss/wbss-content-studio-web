@@ -139,13 +139,11 @@ test('reviewing a runner archive keeps English separate and the saved review aft
   await page.goto('/reviews');
   await expect(page.getByText('Преглед на запис', { exact: true })).toBeVisible();
   const upload = () =>
-    page
-      .getByLabel('Архив на рънъра')
-      .setInputFiles({
-        name: 'sample.zip',
-        mimeType: 'application/zip',
-        buffer: Buffer.from('fixture'),
-      });
+    page.getByLabel('Архив на рънъра').setInputFiles({
+      name: 'sample.zip',
+      mimeType: 'application/zip',
+      buffer: Buffer.from('fixture'),
+    });
   await upload();
   await expect(page.locator('.screen .voice')).toHaveText('Здравейте');
   await page.getByRole('button', { name: /0,12 сек/ }).click();
@@ -160,4 +158,57 @@ test('reviewing a runner archive keeps English separate and the saved review aft
   await expect(page.locator('.intro h2')).toHaveText('Пример');
   await page.reload();
   await expect(page.locator('.intro h2')).toHaveText('Пример');
+});
+
+test('production requires configured services and a separate explicit confirmation', async ({
+  page,
+}) => {
+  const plan = {
+    plan: 'test-plan',
+    scenario: 'ORDER-01',
+    duration: 45,
+    model: 'fixture',
+    characters: 400,
+    scenes: Array.from({ length: 5 }, (_, i) => ({
+      bg: { title: 'Сцена ' + i, line: 'Реплика' },
+      en: { title: 'Scene ' + i, line: 'A line' },
+    })),
+  };
+  let missing = true;
+  let writes = 0;
+  const results: { id: string; mode: string; state: string; active: boolean }[] = [];
+  await page.route('**/api/v1/order-demo/plan', (r) =>
+    r.fulfill({ json: { ...plan, blockers: missing ? ['stage', 'key'] : [] } })
+  );
+  await page.route('**/api/v1/order-demo/runs', (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ json: results });
+    const req = r.request().postDataJSON();
+    expect(req.mode).toBe('stage');
+    expect(req.confirm).toBe(true);
+    expect(req.maxCharacters).toBe(400);
+    expect(req.plan).toBe(plan.plan);
+    expect(r.request().headers()['x-studio-csrf']).toBe('fixture');
+    writes++;
+    results.push({ id: req.requestId, mode: 'stage', state: 'capturing', active: true });
+    return r.fulfill({ json: results[0] });
+  });
+  await page.goto('/produce');
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(page.getByText('Scene 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Тестов магазин', exact: true }).click();
+  await expect(page.getByText(/Липсващи настройки/)).toBeVisible();
+  const launch = page.getByRole('button', { name: 'Запиши и озвучи' });
+  await expect(launch).toBeDisabled();
+  missing = false;
+  await page.getByRole('button', { name: 'Обнови' }).click();
+  const confirmation = page.getByRole('checkbox');
+  await expect(confirmation).toBeVisible();
+  await expect(launch).toBeDisabled();
+  expect(writes).toBe(0);
+  await confirmation.check();
+  await launch.click();
+  await expect(page.getByText('Запис на поръчката')).toBeVisible();
+  expect(writes).toBe(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

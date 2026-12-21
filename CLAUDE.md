@@ -2,7 +2,7 @@
 
 ## Repository facts
 
-Public MIT-licensed Angular frontend for Content Studio. The current working slice is a session-aware local video draft editor, project library, template gallery and read-only runner timeline. The campaign AI and publishing flow remains planned.
+Public MIT-licensed Angular frontend for Content Studio. The current working slice is a session-aware local video draft editor, project library, template gallery read-only runner timeline and guided order video production with offline and gated staging modes. The campaign AI and publishing flow remains planned.
 
 Angular 21.2.28, CDK 21.0.6, Nebular 17, TypeScript 5.9.3, Node 24.24.0 and npm 11.21.3 are pinned. Keep the Default light theme, local Open Sans and Eva icons. Preserve the lazy routes, local signals and cancellation of asynchronous reads.
 

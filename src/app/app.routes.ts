@@ -20,5 +20,9 @@ export const routes: Routes = [
     path: 'reviews',
     loadComponent: () => import('./features/reviews/reviews.component').then((m) => m.ReviewsComponent),
   },
+  {
+    path: 'produce',
+    loadComponent: () => import('./features/produce/produce.component').then((m) => m.ProduceComponent),
+  },
   { path: '**', redirectTo: 'studio/start' },
 ];
