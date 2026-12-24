@@ -1,6 +1,6 @@
 import { SessionService } from './session.service';
 import { SignInComponent } from './sign-in.component';
-import { Component, inject, signal, DestroyRef } from '@angular/core';
+import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { catchError, filter, of, switchMap, timer } from 'rxjs';
@@ -28,13 +28,16 @@ export class ShellComponent {
     if (id) await this.session.submit('workspace', { workspaceId: id });
     else await this.session.submit('logout', {});
   }
-  readonly items = [
+  readonly items = computed(() => [
     { title: 'Редактор', icon: 'film-outline', link: '/studio/start', pathMatch: 'prefix' as const },
     { title: 'Създай видео', icon: 'video-outline', link: '/produce' },
     { title: 'Моите проекти', icon: 'folder-outline', link: '/projects' },
     { title: 'Записи от рънъра', icon: 'layers-outline', link: '/reviews' },
     { title: 'Шаблони', icon: 'grid-outline', link: '/templates' },
-  ];
+    ...(this.session.current()?.canManageIntegrations
+      ? [{ title: 'Интеграции', icon: 'settings-2-outline', link: '/admin/integrations' }]
+      : []),
+  ]);
   readonly ready = signal<boolean | null>(null);
   readonly menu = signal(false);
   readonly editing = signal(true);
