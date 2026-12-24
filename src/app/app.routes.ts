@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import type { IntegrationsComponent } from './features/integrations/integrations.component';
 import type { EditorComponent } from './features/editor/editor.component';
 
 export const routes: Routes = [
@@ -23,6 +24,12 @@ export const routes: Routes = [
   {
     path: 'produce',
     loadComponent: () => import('./features/produce/produce.component').then((m) => m.ProduceComponent),
+  },
+  {
+    path: 'admin/integrations',
+    loadComponent: () =>
+      import('./features/integrations/integrations.component').then((m) => m.IntegrationsComponent),
+    canDeactivate: [(page: IntegrationsComponent) => page.canLeave()],
   },
   { path: '**', redirectTo: 'studio/start' },
 ];

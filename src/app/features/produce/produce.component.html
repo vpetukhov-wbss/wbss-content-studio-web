@@ -81,6 +81,9 @@
                 @if (p.checkHost) {
                   <b>{{ p.checkHost }} · продукт №{{ p.checkProduct }}</b>
                 }
+                @if (session.current()?.canManageIntegrations) {
+                  <a class="configure" routerLink="/admin/integrations">Настрой интеграциите</a>
+                }
                 <p>Проверява магазина и достъпа до гласовете без поръчка и без озвучаване.</p>
                 <button
                   nbButton

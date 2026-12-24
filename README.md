@@ -17,7 +17,13 @@ Open [the editor](http://127.0.0.1:4200/studio/start). If the API is offline, se
 
 ## Create a narrated order walkthrough
 
-With a compatible server open `/produce` and choose **Симулация**. Review the text and select **Създай пробни видеа**. The server records an interactive fixture, adds local speech and creates four marked previews with captions. Sign in again to resume review. Use **Тестов магазин** only with an operator-provisioned isolated shop, permitted voices and an approved character limit. A real run requires explicit confirmation. Review all four language and orientation variants before approval. The browser never needs provider credentials.
+With a compatible server open `/produce` and choose **Симулация**. Review the text and select **Създай пробни видеа**. The server records an interactive fixture, adds local speech and creates four marked previews with captions. Sign in again to resume review. Use **Тестов магазин** only with an operator-provisioned isolated shop, permitted voices and an approved character limit. A real run requires explicit confirmation. Review all four language and orientation variants before approval. Studio checks both connections again before recording.
+
+### Administrator setup
+
+Open **Интеграции** at `/admin/integrations` in the primary workspace. On a recent sign-in, enter an ElevenLabs key, load the available voices or enter the two IDs, set the character ceiling and confirm usage rights. **Провери и запази** checks voice metadata. Leave the key empty to reuse a saved one.
+
+Select a server-approved CakeShop Commerce test store and product. Save the settings and use **Провери магазина**. Confirm that payments and external messages are disabled only after verifying the test environment. Sign in with a synthetic shopkeeper account and complete the one-time challenge if prompted. Reconnect after session expiry. Go to **Създай видео → Тестов магазин → Провери връзките** for the separate recording decision. Treat all setup fields as sensitive. Never post credentials or screen recordings of setup in an issue.
 
 ## Review runner timing
 

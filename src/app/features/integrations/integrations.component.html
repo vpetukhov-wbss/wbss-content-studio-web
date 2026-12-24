@@ -1,0 +1,191 @@
+<header class="projectbar">
+  <h1>Интеграции</h1>
+  <a nbButton outline status="primary" routerLink="/produce">
+    <nb-icon icon="video-outline" />Създай видео
+  </a>
+</header>
+<main>
+  @if (!session.current()?.canManageIntegrations) {
+    <p role="alert">Интеграциите са достъпни само за администратор на основното пространство.</p>
+  } @else {
+    <div class="intro">
+      <div>
+        <small>Администрация</small>
+        <h2>Поръчка на място</h2>
+        <p>Проверките не създават поръчка и не генерират озвучаване.</p>
+        <p class="hint">Въведете нов ключ или данни за вход до 15 минути след влизане в Studio.</p>
+      </div>
+      <button nbButton ghost status="primary" [disabled]="!!busy()" (click)="load()">
+        <nb-icon icon="refresh-outline" />Обнови
+      </button>
+    </div>
+    @if (notices().page?.text) { <p class="notice error" role="alert">{{ notices().page?.text }}</p> }
+    @if (conflict()) {
+      <p class="notice error" role="alert">Има по-нова версия. Натиснете „Обнови“, за да я заредите.</p>
+    }
+    @if (busy() === 'load') { <p role="status">Зареждам настройките…</p> }
+    @if (settings(); as data) {
+      @let voiceInfo = data.elevenLabs;
+      @let store = data.cakeShop;
+      <div class="cards">
+        <section aria-labelledby="voice-title">
+          <div class="heading">
+            <span class="symbol"><nb-icon icon="mic-outline" /></span>
+            <h3 id="voice-title">ElevenLabs</h3>
+            <span class="tag" [class.active]="voiceInfo.hasKey">{{ voiceInfo.hasKey ? 'Има ключ' : 'Без ключ' }}</span>
+          </div>
+          <p>Озвучаване на български и английски с <b>{{ voiceInfo.model }}</b></p>
+          <form [formGroup]="voice" (ngSubmit)="saveVoice(data.version, apiKey)" ngNativeValidate autocomplete="off">
+            <fieldset [disabled]="!!busy() || conflict()">
+              <label for="key">API ключ</label>
+              <input #apiKey id="key" type="password" autocomplete="new-password" spellcheck="false"
+                [required]="!voiceInfo.hasKey" minlength="16" maxlength="256" pattern="[!-~]+"
+                [placeholder]="voiceInfo.hasKey ? 'Празно поле запазва текущия ключ' : 'Въведете ключа от ElevenLabs'"
+                (input)="keyChanged()" />
+              <p class="hint">Нужни са права за четене на гласове и синтез на реч. Запазеният ключ не се показва.</p>
+              <button type="button" class="discover" nbButton outline status="primary" size="small"
+                (click)="discover(data.version, apiKey)">
+                <nb-icon icon="list-outline" />{{ busy() === 'discover' ? 'Зареждам…' : 'Зареди гласовете' }}
+              </button>
+              @if (choices().length) {
+                <p class="hint" role="status">Заредени гласове · {{ choices().length }}. Изберете по име или въведете ID.</p>
+              }
+              <datalist id="voices">
+                @for (item of choices(); track item.id) {
+                  <option [value]="item.id">{{ item.name }}</option>
+                }
+              </datalist>
+              <div class="pair">
+                <div>
+                  <label for="bg">Български глас</label>
+                  <input id="bg" formControlName="bgVoice" list="voices" placeholder="Voice ID · BG"
+                    required pattern="[A-Za-z0-9_\-]{8,64}" maxlength="64" spellcheck="false" />
+                </div>
+                <div>
+                  <label for="en">Английски глас</label>
+                  <input id="en" formControlName="enVoice" list="voices" placeholder="Voice ID · EN"
+                    required pattern="[A-Za-z0-9_\-]{8,64}" maxlength="64" spellcheck="false" />
+                </div>
+              </div>
+              <p class="hint">Може да използвате един глас и за двата езика.</p>
+              <label for="limit">Лимит на знаците за запис</label>
+              <input id="limit" type="number" formControlName="characterLimit" required
+                [min]="data.characters" max="1000000" step="1" />
+              <p class="hint">Този сценарий изисква до {{ data.characters }} знака общо.</p>
+              <label class="tick"><input type="checkbox" formControlName="consent" required />
+                Имам право да използвам избраните гласове и на двата езика.</label>
+              <button type="submit" nbButton status="primary" fullWidth>
+                {{ busy() === 'voice' ? 'Проверявам гласовете…' : 'Провери и запази' }}
+              </button>
+            </fieldset>
+          </form>
+          @if (voiceInfo.verifiedAt) {
+            <p class="hint">Последна проверка при запис {{ voiceInfo.verifiedAt | date:'dd.MM.yyyy, HH:mm' }}</p>
+          } @else if (voiceInfo.hasKey && !voiceInfo.managed) {
+            <p class="hint">Текущият ключ идва от сървъра.</p>
+          }
+          @if (notices().elevenlabs; as note) {
+            @if (note.text) { <p class="notice" [class.error]="note.error" role="status">{{ note.text }}</p> }
+          }
+          @if (voiceInfo.hasKey) {
+            @if (confirming() === 'elevenlabs') {
+              <div class="confirm">
+                <p>Да изключа ли ключа и гласовете в Studio? Ключът остава валиден в ElevenLabs.</p>
+                <button class="remove" (click)="disconnect(data.version, 'elevenlabs')">Да, премахни</button>
+                <button class="cancel" (click)="confirming.set(null)">Отказ</button>
+              </div>
+            } @else {
+              <button class="remove" [disabled]="!!busy() || conflict()" (click)="confirming.set('elevenlabs')">
+                Премахни ElevenLabs
+              </button>
+            }
+          }
+        </section>
+
+        <section aria-labelledby="shop-title">
+          <div class="heading">
+            <span class="symbol shop"><nb-icon icon="shopping-bag-outline" /></span>
+            <h3 id="shop-title">CakeShop Commerce</h3>
+            <span class="tag" [class.active]="store.hasSession">{{ store.hasSession ? 'Има сесия' : 'Без сесия' }}</span>
+          </div>
+          <p>Използвайте само изолиран тестов магазин и тестов профил с роля <b>Shopkeeper</b>.</p>
+          <form [formGroup]="shop" (ngSubmit)="saveShop(data.version)" ngNativeValidate>
+            <fieldset [disabled]="!!busy() || conflict()" (input)="challenge.set('')">
+              <label for="origin">Тестов магазин</label>
+              <select id="origin" formControlName="origin" required>
+                @for (url of store.origins; track url) { <option [value]="url">{{ url }}</option> }
+              </select>
+              <p class="hint">Адресите са одобрени на сървъра.</p>
+              <label for="product">Номер на продукта</label>
+              <input id="product" type="number" min="1" max="2147483647" step="1" required formControlName="productId" />
+              <label class="tick"><input type="checkbox" formControlName="isolated" />
+                Потвърждавам, че реалните плащания и съобщения са изключени.</label>
+              <div class="actions">
+                <button type="submit" nbButton status="primary">{{ busy() === 'shop' ? 'Запазвам…' : 'Запази магазина' }}</button>
+                <button type="button" nbButton outline status="primary" [disabled]="shop.dirty"
+                  (click)="checkShop(data.version)">
+                  {{ busy() === 'check' ? 'Проверявам…' : 'Провери магазина' }}
+                </button>
+              </div>
+            </fieldset>
+          </form>
+          <div class="staff">
+            <h4>Тестов продавач</h4>
+            @if (shop.dirty) {
+              <p>Запазете промените преди проверка или вход.</p>
+            } @else if (!store.isolated) {
+              <p>Потвърдете изолацията и запазете магазина, за да включите входа.</p>
+            } @else {
+              @if (store.expiresAt) {
+                <p class="hint">{{ store.hasSession ? 'Сесия до' : 'Влезте отново. Срок на сесията' }}
+                  {{ store.expiresAt | date:'dd.MM.yyyy, HH:mm' }}</p>
+              }
+              @if (challenge()) {
+                <form ngNativeValidate (submit)="$event.preventDefault(); login(data.version, '', code)">
+                  <fieldset [disabled]="!!busy() || conflict()">
+                    <label for="code">Код от приложението за удостоверяване</label>
+                    <input #code id="code" type="text" inputmode="numeric" autocomplete="one-time-code"
+                      required pattern="[0-9]{6}" maxlength="6" placeholder="6 цифри" />
+                    <div class="actions">
+                      <button nbButton status="primary" type="submit">{{ busy() === 'login' ? 'Проверявам…' : 'Потвърди кода' }}</button>
+                      <button class="cancel" type="button" (click)="challenge.set('')">Отказ</button>
+                    </div>
+                  </fieldset>
+                </form>
+              } @else {
+                <form ngNativeValidate autocomplete="off" (submit)="$event.preventDefault(); login(data.version, email.value, password)">
+                  <fieldset [disabled]="!!busy() || conflict()">
+                    <label for="email">Имейл на продавача</label>
+                    <input #email id="email" type="email" autocomplete="off" required maxlength="254" />
+                    <label for="password">Парола за CakeShop</label>
+                    <input #password id="password" type="password" autocomplete="new-password" required maxlength="512" />
+                    <p class="hint">Studio пази само краткотрайната сесия. Паролата не се записва.</p>
+                    <button nbButton status="primary" type="submit" fullWidth>
+                      {{ busy() === 'login' ? 'Проверявам достъпа…' : store.hasSession ? 'Поднови сесията' : 'Влез в CakeShop' }}
+                    </button>
+                  </fieldset>
+                </form>
+              }
+            }
+          </div>
+          @if (notices().cakeshop; as note) {
+            @if (note.text) { <p class="notice" [class.error]="note.error" role="status">{{ note.text }}</p> }
+          }
+          @if (store.configured || store.isolated || store.hasSession || store.expiresAt) {
+            @if (confirming() === 'cakeshop') {
+              <div class="confirm">
+                <p>Да премахна ли магазина и сесията от Studio?</p>
+                <button class="remove" (click)="disconnect(data.version, 'cakeshop')">Да, премахни</button>
+                <button class="cancel" (click)="confirming.set(null)">Отказ</button>
+              </div>
+            } @else {
+              <button class="remove" [disabled]="!!busy() || conflict()" (click)="confirming.set('cakeshop')">
+                Премахни CakeShop
+              </button>
+            }
+          }
+        </section>
+      </div>
+    }
+  }
+</main>

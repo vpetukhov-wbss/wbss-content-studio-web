@@ -22,7 +22,7 @@
         ><nb-icon icon="plus-outline" />Нов проект</a
       >
       <div class="nav-title">Работна среда</div>
-      <nb-menu [items]="items" (click)="menu.set(false)"></nb-menu>
+      <nb-menu [items]="items()" (click)="menu.set(false)"></nb-menu>
       <div class="account">
         @if (session.active(); as active) {
           @if ((session.current()?.workspaces?.length ?? 0) > 1) {

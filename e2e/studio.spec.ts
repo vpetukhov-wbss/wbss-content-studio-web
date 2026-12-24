@@ -233,3 +233,94 @@ test('production requires configured services and a separate explicit confirmati
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('an editor cannot open provider configuration directly', async ({ page }) => {
+  let reads = 0;
+  await page.route('**/api/v1/admin/**', (route) => {
+    reads++;
+    return route.fulfill({ status: 403 });
+  });
+  await page.goto('/admin/integrations');
+  await expect(page.getByRole('alert')).toContainText('само за администратор');
+  await expect(page.getByRole('link', { name: 'Интеграции' })).toHaveCount(0);
+  await expect(page.locator('input[type=password]')).toHaveCount(0);
+  expect(reads).toBe(0);
+});
+
+test('administrator validates voice choices, signs in with MFA and removes a connection', async ({ page }) => {
+  const id = '00000000-1111-2222-3333-444444444444';
+  await page.route('**/api/v1/session', (r) => r.fulfill({ json: {
+    workspaceId: id, workspaces: [{ id, name: 'Sample' }], csrf: 'sample',
+    provider: 'local', canEdit: true, canManageIntegrations: true,
+  } }));
+  const settings = {
+    version: 'a', characters: 420,
+    elevenLabs: { hasKey: false, bgVoice: '', enVoice: '', consent: false, characterLimit: 420, model: 'test' },
+    cakeShop: { origins: ['https://test.shop.example'], origin: 'https://test.shop.example',
+      productId: 7, isolated: true, hasSession: false },
+  };
+  const secret = 'fixture-key-for-browser';
+  const actions: string[] = [];
+  await page.route('**/api/v1/admin/integrations**', handler);
+  await page.route('**/api/v1/admin/integrations/**', handler);
+  async function handler(route: import('@playwright/test').Route) {
+    const req = route.request();
+    if (req.method() === 'GET') return route.fulfill({ json: settings });
+    const data = req.postDataJSON();
+    expect(data.version).toBe(settings.version);
+    expect(req.headers()['x-studio-csrf']).toBe('sample');
+    const action = req.url().split('/integrations/')[1];
+    actions.push(action);
+    if (action === 'elevenlabs/voices') {
+      expect(data.apiKey).toBe(secret);
+      return route.fulfill({ json: [{ id: 'testvoice', name: 'Narrator' }] });
+    }
+    if (action === 'elevenlabs') {
+      expect(data).toMatchObject({ apiKey: secret, bgVoice: 'testvoice', enVoice: 'testvoice', consent: true });
+      settings.version = 'b';
+      Object.assign(settings.elevenLabs, { hasKey: true, consent: true, bgVoice: 'testvoice', enVoice: 'testvoice' });
+    } else if (action === 'cakeshop/login') {
+      if (!data.challengeId) {
+        expect(data.password).toBe('demo password');
+        return route.fulfill({ json: { challengeId: 'handle' } });
+      }
+      expect(data).toEqual({ version: 'b', challengeId: 'handle', code: '123456' });
+      settings.version = 'c';
+      settings.cakeShop.hasSession = true;
+    } else if (action === 'elevenlabs/disconnect') {
+      settings.version = 'd';
+      settings.elevenLabs.hasKey = false;
+    } else throw Error('Unexpected request');
+    return route.fulfill({ json: settings });
+  }
+  await page.goto('/studio/start');
+  await page.getByRole('link', { name: 'Интеграции' }).click();
+  await page.getByLabel('API ключ').fill(secret);
+  await page.getByRole('button', { name: 'Зареди гласовете' }).click();
+  await expect(page.locator('datalist option')).toHaveCount(1);
+  await page.getByLabel('Български глас').fill('testvoice');
+  await page.getByLabel('Английски глас').fill('testvoice');
+  await page.getByLabel('Имам право').check();
+  await page.getByRole('button', { name: 'Провери и запази' }).click();
+  await expect(page.getByText('Двата гласа са проверени и запазени.')).toBeVisible();
+  await expect(page.getByLabel('API ключ')).toHaveValue('');
+  await page.getByLabel('Имейл на продавача').fill('shop@example.test');
+  await page.getByLabel('Парола за CakeShop').fill('demo password');
+  await page.getByRole('button', { name: 'Влез в CakeShop' }).click();
+  await page.getByLabel('Код от приложението').fill('123456');
+  await page.getByRole('button', { name: 'Потвърди кода' }).click();
+  await expect(page.getByText('Има сесия', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Български глас')).toHaveValue('testvoice');
+  await expect(page.getByLabel('Парола за CakeShop')).toHaveValue('');
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(secret);
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.getByRole('button', { name: 'Премахни ElevenLabs' }).click();
+  await page.getByRole('button', { name: 'Отказ' }).click();
+  expect(actions).toHaveLength(4);
+  await page.getByRole('button', { name: 'Премахни ElevenLabs' }).click();
+  await page.getByRole('button', { name: 'Да, премахни' }).click();
+  await expect(page.getByText('Без ключ', { exact: true })).toBeVisible();
+  expect(actions).toEqual(['elevenlabs/voices', 'elevenlabs', 'cakeshop/login', 'cakeshop/login', 'elevenlabs/disconnect']);
+});

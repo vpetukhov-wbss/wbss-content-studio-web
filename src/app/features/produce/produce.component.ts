@@ -1,3 +1,5 @@
+import { integrationMessages } from '../../core/integration-messages';
+import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { NbButtonModule, NbIconModule } from '@nebular/theme';
@@ -44,28 +46,7 @@ const base = '/api/v1/order-demo';
 const runs = base + '/runs';
 const stages = ['queued', 'capturing', 'speaking', 'rendering', 'verifying'];
 const messages: Record<string, string> = {
-  admin: 'Нужен е администратор на основното пространство.',
-  stage: 'Задайте изолиран тестов магазин и продукт.',
-  session: 'Влезте с тестов профил на продавач чрез Connect.',
-  stage_ok: 'Потвърдени са тестовият магазин и профилът на продавача.',
-  stage_public: 'Магазинът е достъпен. Настройте сесията чрез Connect.',
-  stage_marker: 'Продуктът е достъпен. Магазинът не потвърждава изолация. Записът е блокиран.',
-  stage_api_marker: 'API на магазина не потвърждава изолация. Записът е блокиран.',
-  stage_unreachable: 'Страницата не се зарежда. Проверете тестовия адрес и продукта.',
-  stage_origin: 'Адресът на тестовия магазин е невалиден.',
-  stage_api: 'API на магазина не е достъпно.',
-  stage_product: 'Липсва продукт с бутон за добавяне в количката.',
-  stage_session: 'Сесията липсва или изтича. Влезте отново чрез Connect.',
-  stage_role: 'Нужен е тестов продавач с права за преглед, създаване и отмяна на поръчки.',
-  voice_ok: 'Гласовете са достъпни. Синтезът и кредитите още не са проверени.',
-  voice_unset: 'Нужни са ключ и разрешени гласове за двата езика.',
-  voice_denied: 'Проверете ключа и разрешението за четене на гласове в ElevenLabs.',
-  voice_missing: 'Гласът не е достъпен. Проверете идентификаторите в My Voices.',
-  voice_rate: 'Достигнат е лимитът за заявки. Опитайте отново след малко.',
-  voice_unavailable: 'Неуспешна връзка с ElevenLabs. Проверете настройките и опитайте отново.',
-  key: 'Добавете ключ за ElevenLabs на сървъра.',
-  voices: 'Задайте разрешени гласове за двата езика.',
-  budget: 'Задайте достатъчен лимит за знаците.',
+  ...integrationMessages,
   queued: 'В изчакване',
   capturing: 'Запис на поръчката',
   speaking: 'Озвучаване с ElevenLabs',
@@ -92,7 +73,7 @@ const messages: Record<string, string> = {
   templateUrl: './produce.component.html',
   styleUrl: './produce.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NbButtonModule, NbIconModule],
+  imports: [NbButtonModule, NbIconModule, RouterLink],
 })
 export class ProduceComponent {
   private readonly http = inject(HttpClient);
