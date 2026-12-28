@@ -7,7 +7,7 @@ import { RouterLink } from '@angular/router';
 import { NbButtonModule, NbIconModule } from '@nebular/theme';
 import { firstValueFrom, Observable } from 'rxjs';
 import { SessionService } from '../../core/session.service';
-import { integrationMessages } from '../../core/integration-messages';
+import { integrationMessages, shopCheckNotice } from '../../core/integration-messages';
 import { Integrations, IntegrationsService, Provider, VoiceChoice } from './integrations.service';
 
 type Area = Provider | 'page';
@@ -141,10 +141,15 @@ export class IntegrationsComponent {
     });
   }
 
+  shopChanged() {
+    this.challenge.set('');
+    this.notify('cakeshop', '');
+  }
+
   checkShop(version: string) {
     void this.request('cakeshop', 'check', this.api.check(version), (result) => {
-      this.notify('cakeshop', result.status === 'stage_ok'
-        ? integrationMessages['stage_ok'] : 'Продуктът и двата маркера за изолация са проверени. Няма активен продавач.');
+      const notice = shopCheckNotice(result?.status);
+      this.notify('cakeshop', notice.text, notice.error);
     });
   }
 

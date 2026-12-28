@@ -176,6 +176,7 @@ test('production requires configured services and a separate explicit confirmati
   };
   let missing = true;
   let isolated = false;
+  let voice = 'voice_ok';
   let writes = 0;
   const results: { id: string; mode: string; state: string; active: boolean }[] = [];
   await page.route('**/api/v1/order-demo/plan', (r) =>
@@ -189,7 +190,7 @@ test('production requires configured services and a separate explicit confirmati
         plan: plan.plan,
         ready: isolated,
         shop: isolated ? 'stage_ok' : 'stage_marker',
-        voice: 'voice_ok',
+        voice,
       },
     });
   });
@@ -222,6 +223,12 @@ test('production requires configured services and a separate explicit confirmati
   await expect(launch).toBeDisabled();
   await expect(confirmation).toBeHidden();
   isolated = true;
+  voice = 'voice_denied';
+  await check.click();
+  await expect(page.getByText(/Проверете ключа и разрешението/)).toBeVisible();
+  await expect(confirmation).toBeHidden();
+  await expect(launch).toBeDisabled();
+  voice = 'voice_ok';
   await check.click();
   await expect(confirmation).toBeVisible();
   await expect(launch).toBeDisabled();
@@ -295,6 +302,22 @@ test('administrator validates voice choices, signs in with MFA and removes a con
   }
   await page.goto('/studio/start');
   await page.getByRole('link', { name: 'Интеграции' }).click();
+  let status = 'stage_public';
+  await page.route('**/api/v1/admin/integrations/cakeshop/check', (route) => {
+    expect(route.request().postDataJSON()).toEqual({ version: 'a' });
+    return route.fulfill({ json: { status } });
+  });
+  const check = page.getByRole('button', { name: 'Провери магазина' });
+  const shop = page.getByRole('region', { name: 'CakeShop Commerce' });
+  await check.click();
+  await expect(shop.getByRole('status')).toContainText('Магазинът е достъпен');
+  status = 'stage_api_marker';
+  await check.click();
+  await expect(shop.getByRole('status')).toContainText('API на магазина не потвърждава изолация');
+  await expect(shop.getByRole('status')).toHaveClass(/error/);
+  status = 'unknown';
+  await check.click();
+  await expect(shop.getByRole('status')).toContainText('Проверката на магазина не завърши');
   await page.getByLabel('API ключ').fill(secret);
   await page.getByRole('button', { name: 'Зареди гласовете' }).click();
   await expect(page.locator('datalist option')).toHaveCount(1);

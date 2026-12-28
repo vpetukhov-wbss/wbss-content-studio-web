@@ -1,4 +1,4 @@
-import { integrationMessages } from '../../core/integration-messages';
+import { canConfirmRecording, integrationMessages } from '../../core/integration-messages';
 import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -185,7 +185,7 @@ export class ProduceComponent {
         !result.voice
       )
         throw Error();
-      this.connection.set(result);
+      this.connection.set({ ...result, ready: canConfirmRecording(result) });
     } catch {
       this.message.set('Проверката не завърши. Обновете плана и опитайте отново.');
     } finally {

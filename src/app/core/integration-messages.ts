@@ -29,3 +29,15 @@ export const integrationMessages: Record<string, string> = {
   login_again: 'За да въведете нови данни за достъп, излезте и влезте отново в Studio.',
   settings_changed: 'Настройките са променени в друг прозорец. Презаредете ги и прегледайте промените.',
 };
+
+export function shopCheckNotice(status: unknown) {
+  const known = typeof status === 'string' && status.startsWith('stage_') && Object.hasOwn(integrationMessages, status);
+  return {
+    text: known ? integrationMessages[status] : 'Проверката на магазина не завърши. Опитайте отново.',
+    error: status !== 'stage_ok' && status !== 'stage_public',
+  };
+}
+
+export function canConfirmRecording(report: { ready: boolean; shop: string; voice: string }) {
+  return report.ready === true && report.shop === 'stage_ok' && report.voice === 'voice_ok';
+}

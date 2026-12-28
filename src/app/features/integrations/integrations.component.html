@@ -110,7 +110,7 @@
           </div>
           <p>Използвайте само изолиран тестов магазин и тестов профил с роля <b>Shopkeeper</b>.</p>
           <form [formGroup]="shop" (ngSubmit)="saveShop(data.version)" ngNativeValidate>
-            <fieldset [disabled]="!!busy() || conflict()" (input)="challenge.set('')">
+            <fieldset [disabled]="!!busy() || conflict()" (input)="shopChanged()">
               <label for="origin">Тестов магазин</label>
               <select id="origin" formControlName="origin" required>
                 @for (url of store.origins; track url) { <option [value]="url">{{ url }}</option> }
