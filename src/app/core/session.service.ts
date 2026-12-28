@@ -9,6 +9,7 @@ interface Session {
   provider: 'local' | 'oidc';
   csrf: string;
   canEdit: boolean;
+  canManageIntegrations?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -45,3 +45,11 @@ All paths below are under `/api/v1/order-demo`. The usual session, workspace and
 - GET `/runs/{id}/files/{edition}/{extension}` streams the authenticated preview. Use `?download=true` to request an attachment. This requires approval for staging. Authorized reviewers can already read preview bytes.
 
 An administrator can POST `/check` with the current plan digest to test the installed shop, staff session and authorized voice metadata. The response has safe shop and voice status codes. This action never submits an order or synthesizes speech. Show the confirmation only after success, and clear it when switching modes or reloading. The server independently checks prerequisites at execution time.
+
+## Order integrations
+
+Use the signed-in session capability `canManageIntegrations` to show the administration menu. Older servers and preview sessions omit it. The server verifies all access. A read of `/api/v1/admin/integrations` returns the current version, proposed defaults, safe presence flags, expiry and allowed origins. All submissions use that version and the same-origin CSRF interceptor. A conflict requires a fresh read and review.
+
+The two forms update independently. Voice discovery and validation use metadata. The blank key preserves an existing connection. The shop probe uses the saved product and origin. A sign-in may return a one-time challenge handle bound to the session. Submit the code with that handle. Do not retry sign-in or writes automatically. Explicit disconnect affects only the selected service.
+
+Credentials are transient inputs to the Studio API. Never serialize them into routes, client state, browser storage, fixtures, error reporting or logs. The application does not send requests directly to either provider. Server responses never contain stored keys, passwords, staff tokens or provider challenges.

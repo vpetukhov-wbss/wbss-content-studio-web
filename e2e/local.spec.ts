@@ -99,3 +99,28 @@ test('runs the complete offline order exercise and verifies four pairs of return
     (await page.request.get('/api/v1/order-demo/runs/' + receipt.id + '/files/bg-16x9/mp4')).status()
   ).toBe(401);
 });
+
+test('admin product settings reach the real plan and survive reload without provider calls', async ({ page }) => {
+  const code = process.env['STUDIO_TEST_CODE'];
+  if (!code) throw Error('A disposable local sign-in code is required.');
+  await page.goto('/admin/integrations');
+  await page.getByLabel('Код за достъп').fill(code);
+  await page.getByRole('button', { name: 'Влез в студиото' }).click();
+  await page.getByLabel('Номер на продукта').fill('742');
+  await page.getByRole('button', { name: 'Запази магазина' }).click();
+  await expect(page.getByText('Продуктът е запазен.', { exact: false })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Номер на продукта')).toHaveValue('742');
+  await page.getByRole('main').getByLabel('Потвърждавам, че реалните').check();
+  await page.getByRole('button', { name: 'Запази магазина' }).click();
+  await expect(page.getByLabel('Имейл на продавача')).toBeVisible();
+  await page.locator('.projectbar').getByRole('link', { name: 'Създай видео' }).click();
+  await page.getByRole('button', { name: 'Тестов магазин' }).click();
+  await expect(page.getByText('продукт №742', { exact: false })).toBeVisible();
+  await page.getByRole('link', { name: 'Настрой интеграциите' }).click();
+  await page.getByRole('button', { name: 'Премахни CakeShop' }).click();
+  await page.getByRole('button', { name: 'Да, премахни' }).click();
+  await expect(page.getByText('Връзката е премахната от Studio.')).toBeVisible();
+  await page.getByRole('button', { name: 'Изход' }).click();
+  await expect(page.getByLabel('Код за достъп')).toBeVisible();
+});
